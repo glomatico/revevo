@@ -227,6 +227,16 @@ export async function getArtistPage(id: string, offset: number, explicit: boolea
   };
 }
 
+export async function getArtistYoutubeChannel(name: string, signal: AbortSignal) {
+  // The lookup takes a channel name, not a Vevo artist ID.
+  const channelName = `${name.replace(/[^\p{L}\p{N}]/gu, '')}VEVO`;
+  const { youtubeChannel } = await request<{ youtubeChannel: { id: string | null } | null }>(
+    `query ArtistYoutubeChannel($name: String!) { youtubeChannel(name: $name) { id } }`,
+    { name: channelName }, signal
+  );
+  return youtubeChannel?.id;
+}
+
 export async function getArtistMixStart(artistId: string, explicit: boolean, signal: AbortSignal) {
   type Mix = { id: string; itemsCount: number; items: { video: Pick<Video, 'id' | 'explicit' | 'unavailable'> | null }[] };
   let offset: number | null = 0;
