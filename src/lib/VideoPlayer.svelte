@@ -3,12 +3,13 @@
   import 'vidstack/player/ui';
   import 'vidstack/player/styles/base.css';
   import 'vidstack/player/styles/default/captions.css';
-  import { isHLSProvider, type MediaProviderChangeEvent, type MediaTextTrackChangeRequestEvent, type MediaVolumeChangeEvent } from 'vidstack';
+  import { getAbortSignal } from 'svelte';
+  import { isHLSProvider, TextTrack, type MediaProviderChangeEvent, type MediaTextTrackChangeRequestEvent, type MediaVolumeChangeEvent } from 'vidstack';
   import type { MediaPlayerElement } from 'vidstack/elements';
   import { mdiPlay, mdiPause, mdiVolumeHigh, mdiVolumeOff, mdiClosedCaptionOutline, mdiFullscreen, mdiFullscreenExit, mdiSkipNext, mdiTune, mdiRectangleOutline } from '@mdi/js';
   import { Button } from 'm3-svelte';
   import { mp4QualitySources, streamUrls } from './playback';
-  import type { Video } from './api/vevo';
+  import { getCaptionText, type Video } from './api/vevo';
   import { preferences, playerStorage } from './preferences';
   import LoadingSpinner from './LoadingSpinner.svelte';
   import PlayerOptions from './PlayerOptions.svelte';
@@ -21,12 +22,32 @@
   let source = $derived<string | undefined>(sources[0]);
   let playerSource = $derived(source && source !== video.hls ? mp4QualitySources(video, source) : source);
   let player = $state<MediaPlayerElement>();
+  let captionTrack = $state.raw<TextTrack>();
   let enableCaptions = $derived($preferences.enableCaptions);
   const volume = $derived($preferences.volume);
   const muted = $derived($preferences.muted);
   $effect(() => {
-    const mode = enableCaptions ? 'showing' : 'disabled';
-    player?.textTracks.getByKind('captions')[0]?.setMode(mode);
+    const url = video.captions?.vtt?.url;
+    captionTrack = undefined;
+    if (!url) return;
+    const signal = getAbortSignal();
+    void getCaptionText(url, signal).then(content => {
+      if (!content || signal.aborted) return;
+      const track = new TextTrack({ kind: 'captions', language: 'en', label: 'English', type: 'vtt', content });
+      track.addEventListener('load', () => {
+        if (track.cues.length) captionTrack = track;
+      }, { once: true, signal });
+    });
+  });
+  $effect(() => {
+    const tracks = player?.textTracks;
+    const track = captionTrack;
+    if (!tracks || !track) return;
+    tracks.add(track);
+    return () => { tracks.remove(track); };
+  });
+  $effect(() => {
+    if (player && captionTrack) captionTrack.setMode(enableCaptions ? 'showing' : 'disabled');
   });
   function configureProvider(event: MediaProviderChangeEvent) {
     if (isHLSProvider(event.detail)) event.detail.library = () => import('hls.js');
@@ -61,11 +82,7 @@
       onmedia-text-track-change-request={rememberCaptions}
       onerror={() => { if (source) source = sources[sources.indexOf(source) + 1]; }}
       onended={() => { if (canAdvance && !$preferences.disableAutoplay) onnext(); }}>
-      <media-provider>
-        {#if video.captions?.vtt?.url}
-          <track kind="captions" src={video.captions.vtt.url} srclang="en" label="English" default={enableCaptions} />
-        {/if}
-      </media-provider>
+      <media-provider></media-provider>
       <span class="buffering"><LoadingSpinner label="Buffering video" /></span>
       <media-captions class="vds-captions"></media-captions>
       <media-controls hide-on-mouse-leave>
@@ -84,7 +101,7 @@
               <media-volume-slider aria-label="Volume" class="slider volume"><span class="rail"></span></media-volume-slider>
             </div>
             <div class="group view">
-              {#if video.captions?.vtt?.url}<media-caption-button class="control">{@render icon(mdiClosedCaptionOutline)}</media-caption-button>{/if}
+              {#if captionTrack}<media-caption-button class="control">{@render icon(mdiClosedCaptionOutline)}</media-caption-button>{/if}
               <Button variant="text" iconType="full" type="button" popovertarget="player-options" aria-label="Player settings">{@render icon(mdiTune)}</Button>
               <div popover="auto" id="player-options" ontoggle={event => {
                 if (event.newState === 'open') player?.controls.pause();

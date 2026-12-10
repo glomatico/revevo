@@ -95,6 +95,17 @@ export async function getVideo(id: string, signal: AbortSignal) {
   return data.video;
 }
 
+export async function getCaptionText(url: string, signal: AbortSignal) {
+  try {
+    const response = await fetch(url, { signal });
+    if (!response.ok) return;
+    const text = await response.text();
+    if (!signal.aborted && /^WEBVTT(?:[ \t\r\n]|$)/.test(text)) return text;
+  } catch {
+    // A missing or unreachable sidecar must not interrupt playback.
+  }
+}
+
 function nextOffset(offset: number, count: number, total?: number) {
   const next = offset + count;
   return count < pageSize || (total !== undefined && next >= total) ? null : next;
