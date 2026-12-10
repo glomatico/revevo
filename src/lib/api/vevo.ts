@@ -1,6 +1,6 @@
 const endpoint = 'https://api.vevo.com/graphql';
 const browserToken = 'fny8q3azy3jy94wsjavj3hr3gc';
-const pageSize = 24;
+export const pageSize = 24;
 
 interface ArtistRef {
   id: string;
@@ -14,6 +14,7 @@ export interface VideoCard {
   explicit: boolean;
   created: string | null;
   duration: number;
+  viewCounts?: { total: number | null } | null;
   artists: { artist: ArtistRef | null }[];
 }
 
@@ -112,7 +113,7 @@ export async function getArtistPage(id: string, offset: number, explicit: boolea
     `query Artist($id: String!, $offset: Int, $explicit: Boolean) {
       artist(id: $id) {
         id name thumbnail viewCounts { total }
-        videos(offset: $offset, limit: ${pageSize}, explicit: $explicit) { itemsCount items { ${cardFields} } }
+        videos(offset: $offset, limit: ${pageSize}, explicit: $explicit) { itemsCount items { ${cardFields} viewCounts { total } } }
       }
     }`, { id, offset, explicit }, signal
   );
