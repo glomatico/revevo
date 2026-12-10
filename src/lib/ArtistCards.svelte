@@ -28,5 +28,6 @@
   a { display: grid; height: 100%; align-content: start; justify-items: center; gap: .75rem; padding: 1rem; color: inherit; text-decoration: none; text-align: center; border-radius: inherit; }
   a:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
   .name { display: grid; place-items: center; width: 100%; min-width: 0; height: 2.6em; line-height: 1.3; }
+  @media (hover: hover) and (pointer: fine) { .name { padding-inline: 1.75rem; } }
   strong { display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 </style>

@@ -35,5 +35,6 @@
   .art { display: grid; place-items: center; position: relative; aspect-ratio: 16/9; background: var(--container); color: var(--primary); }
   img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .name { display: grid; place-items: center; padding: 0 .875rem; height: 4em; line-height: 1.3; text-align: center; }
+  @media (hover: hover) and (pointer: fine) { .name { padding-inline: 3.25rem; } }
   strong { display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 </style>

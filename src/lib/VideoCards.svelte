@@ -20,7 +20,6 @@
             {#if video.thumbnail}<img src={video.thumbnail} loading="lazy" alt="" />{/if}
             {#if duration}<small class="duration">{duration}</small>{/if}
             {#if video.id === current}<small class="now-playing">Now playing</small>{/if}
-            <ItemMenu title={video.title} kind="video" {href} mp4={video.unavailable ? undefined : bestMp4Url(video)} />
           </div>
           <div class="caption">
             <div class="title-slot">
@@ -38,13 +37,14 @@
           </div>
         </div>
       </Card>
+      <ItemMenu title={video.title} kind="video" {href} mp4={video.unavailable ? undefined : bestMp4Url(video)} />
     </li>
   {/each}
 </ul>
 
 <style>
   ul { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); list-style: none; padding: 0; }
-  li { min-width: 0; }
+  li { position: relative; min-width: 0; }
   .card-content { height: 100%; position: relative; overflow: hidden; border-radius: inherit; }
   .card-content:hover, .current .card-content { background: color-mix(in srgb, var(--primary) 12%, transparent); }
   li:has(.title:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: var(--m3-card-shape); }
@@ -67,6 +67,9 @@
   .queue { display: flex; flex-direction: column; gap: .5rem; }
   .queue .card-content { display: grid; grid-template-columns: clamp(7.5rem, 38%, 10rem) minmax(0, 1fr); align-items: center; padding: .25rem 0 .25rem .5rem; }
   .queue .art { border-radius: .5rem; }
+  @media (hover: hover) and (pointer: fine) {
+    .caption { padding-inline-end: 3.25rem; }
+  }
   @media (orientation: landscape) {
     ul:not(.queue) { grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
   }
