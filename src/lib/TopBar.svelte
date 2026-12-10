@@ -79,4 +79,8 @@
   .actions { justify-self: end; display: flex; gap: .25rem; }
   form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem; --m3v-background: var(--container); }
   form > :global(:first-child) { min-width: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .compact.expanded form { animation: reveal-search .2s ease-out; }
+    @keyframes reveal-search { from { opacity: 0; translate: .5rem 0; } }
+  }
 </style>

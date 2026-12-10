@@ -63,4 +63,10 @@
   .setting { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: 1rem 0; border-bottom: 1px solid var(--container); cursor: pointer; }
   .setting small { display: block; color: var(--muted); }
   .reset { margin-top: 1.5rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: slide-in .24s ease-out; }
+    dialog[open]::backdrop { animation: fade-in .2s ease-out; }
+    @keyframes slide-in { from { transform: translateX(100%); } }
+    @keyframes fade-in { from { opacity: 0; } }
+  }
 </style>

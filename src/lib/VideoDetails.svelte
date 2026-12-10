@@ -4,6 +4,7 @@
   import type { Video } from './api/vevo';
   import Icon from './Icon.svelte';
   import VideoFacts from './VideoFacts.svelte';
+  import WatchActions from './WatchActions.svelte';
   import { dateLabel, durationLabel, webLink, type Fact } from './video-metadata';
 
   let { video }: { video: Video } = $props();
@@ -46,6 +47,7 @@
     </ul>
   {/if}
 
+  <WatchActions title={video.title} />
   <Card variant="filled">
     <section>
       <h2>Video details</h2>

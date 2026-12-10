@@ -3,6 +3,8 @@
   import { videoHref } from './playback';
   import { durationLabel, isNewRelease } from './video-metadata';
   import { Card } from 'm3-svelte';
+  import { mdiAlphaEBox, mdiNewBox } from '@mdi/js';
+  import Icon from './Icon.svelte';
   let { videos, playlist, current }: { videos: VideoCard[]; playlist?: string | null; current?: string } = $props();
 </script>
 
@@ -14,16 +16,16 @@
         <div class="card-content">
           <div class="art">
             {#if video.thumbnail}<img src={video.thumbnail} loading="lazy" alt="" />{/if}
-            <div class="badges">
-              {#if isNewRelease(video.created)}<small title="Added in the last 14 days">[NEW]</small>{/if}
-              {#if video.explicit}<small><abbr title="Explicit">[E]</abbr></small>{/if}
-            </div>
             {#if duration}<small class="duration">{duration}</small>{/if}
             {#if video.id === current}<small class="now-playing">Now playing</small>{/if}
           </div>
           <div class="caption">
             <div class="title-slot">
-              <a class="title" href={videoHref(video.id, playlist)} title={video.title} aria-current={video.id === current ? 'page' : undefined}>{video.title}</a>
+              <a class="title" href={videoHref(video.id, playlist)} title={video.title} aria-current={video.id === current ? 'page' : undefined}>
+                {#if isNewRelease(video.created)}<span class="badge new" role="img" aria-label="New release" title="Added in the last 14 days"><Icon path={mdiNewBox} /></span>{/if}
+                {#if video.explicit}<span class="badge" role="img" aria-label="Explicit" title="Explicit"><Icon path={mdiAlphaEBox} /></span>{/if}
+                {video.title}
+              </a>
             </div>
             <div class="artists">
               {#each video.artists.filter(({ artist }) => artist?.name) as { artist }, index}
@@ -46,8 +48,9 @@
   .art { position: relative; width: 100%; aspect-ratio: 16/9; background: var(--container); overflow: hidden; }
   img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .art small { padding: .1rem .3rem; border-radius: .3rem; background: #161616e6; color: white; font-size: .7rem; font-weight: 600; }
-  .badges { position: absolute; top: .25rem; left: .25rem; display: flex; gap: .2rem; }
-  abbr { text-decoration: none; }
+  .badge { display: inline-flex; vertical-align: -.2em; color: var(--muted); }
+  .badge.new { color: var(--primary); }
+  .badge :global(svg) { width: 1.2em; height: 1.2em; }
   .duration { position: absolute; bottom: .25rem; right: .25rem; font-variant-numeric: tabular-nums; }
   .art .now-playing { position: absolute; bottom: .25rem; left: .25rem; background: var(--primary); color: var(--on-primary); }
   .caption { min-width: 0; padding: .65rem .875rem; }
@@ -63,5 +66,10 @@
   .queue .art { border-radius: .5rem; }
   @media (orientation: landscape) {
     ul:not(.queue) { grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    li { animation: appear .24s ease-out backwards; }
+    .card-content { transition: background-color .18s; }
+    @keyframes appear { from { opacity: 0; translate: 0 .35rem; } }
   }
 </style>

@@ -30,3 +30,6 @@ button, input, select { font: inherit; }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 .skip { position: absolute; transform: translateY(-150%); background: var(--surface); padding: .75rem; }
 .skip:focus { transform: none; z-index: 10; }
+@media (prefers-reduced-motion: reduce) {
+  dialog, dialog *, dialog::backdrop { animation: none !important; transition: none !important; }
+}
