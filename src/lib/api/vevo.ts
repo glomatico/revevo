@@ -1,0 +1,100 @@
+const endpoint = 'https://api.vevo.com/graphql';
+const browserToken = 'fny8q3azy3jy94wsjavj3hr3gc';
+const pageSize = 24;
+
+export interface VideoCard {
+  id: string;
+  title: string;
+  thumbnail: string | null;
+  artists: { artist: { name: string } | null }[];
+}
+
+export interface Video extends VideoCard {
+  explicit: boolean;
+  hls: string | null;
+  mp4: { quality: string; url: string }[] | null;
+  captions: { vtt: { url: string } | null } | null;
+}
+
+export interface VideoPage {
+  videos: VideoCard[];
+  title?: string;
+  nextOffset: number | null;
+}
+
+interface Collection {
+  title: string;
+  itemsCount?: number;
+  items: { video: VideoCard | null }[];
+}
+
+const cardFields = 'id title thumbnail artists { artist { name } }';
+
+async function request<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> {
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${browserToken}` },
+    body: JSON.stringify({ query, variables }),
+    signal
+  });
+  if (!response.ok) throw new Error(`Vevo returned HTTP ${response.status}.`);
+  const { data, errors }: { data?: T; errors?: { message: string }[] } = await response.json();
+  if (errors?.length) throw new Error(errors.map(({ message }) => message).join('; '));
+  if (!data) throw new Error('Vevo returned no data.');
+  return data;
+}
+
+export async function getFeatured(explicit: boolean, signal: AbortSignal) {
+  const data = await request<{ home: { items: { container: Collection | null }[] } | null }>(
+    `query Featured($explicit: Boolean) {
+      home { items { container { title items(limit: 8, explicit: $explicit) { video { ${cardFields} } } } } }
+    }`, { explicit }, signal
+  );
+  return (data.home?.items ?? []).flatMap(({ container }) => {
+    const videos = container?.items.flatMap(({ video }) => video ? [video] : []) ?? [];
+    return container && videos.length ? [{ title: container.title, videos }] : [];
+  });
+}
+
+export async function getVideo(id: string, signal: AbortSignal) {
+  const data = await request<{ video: Video | null }>(
+    `query Video($id: String!) { video(id: $id) {
+      ${cardFields} explicit hls mp4 { quality url } captions { vtt { url } }
+    } }`, { id }, signal
+  );
+  return data.video;
+}
+
+function nextOffset(offset: number, count: number, total?: number) {
+  const next = offset + count;
+  return count < pageSize || (total !== undefined && next >= total) ? null : next;
+}
+
+export async function searchVideos(query: string, offset: number, explicit: boolean, signal: AbortSignal): Promise<VideoPage> {
+  const data = await request<{ videoSearch: { items: VideoCard[]; itemsCount: number } }>(
+    `query Search($query: String!, $offset: Int, $explicit: Boolean) {
+      videoSearch(query: $query, offset: $offset, limit: ${pageSize}, explicit: $explicit) {
+        itemsCount items { ${cardFields} }
+      }
+    }`, { query, offset, explicit }, signal
+  );
+  const { items, itemsCount } = data.videoSearch;
+  return { videos: items, nextOffset: nextOffset(offset, items.length, itemsCount) };
+}
+
+export async function getQueue(seed: string, playlist: string | null, offset: number, explicit: boolean, signal: AbortSignal): Promise<VideoPage> {
+  const field = playlist ? 'container(id: $id)' : 'continuousPlay(videoId: $id)';
+  const data = await request<{ queue: Collection | null }>(
+    `query Queue($id: String!, $offset: Int, $explicit: Boolean) {
+      queue: ${field} { title ${playlist ? 'itemsCount' : ''}
+        items(offset: $offset, limit: ${pageSize}, explicit: $explicit) { video { ${cardFields} } }
+      }
+    }`, { id: playlist || seed, offset, explicit }, signal
+  );
+  const items = data.queue?.items ?? [];
+  return {
+    title: data.queue?.title,
+    videos: items.flatMap(({ video }) => video ? [video] : []),
+    nextOffset: nextOffset(offset, items.length, data.queue?.itemsCount)
+  };
+}
