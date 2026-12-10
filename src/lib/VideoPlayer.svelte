@@ -208,7 +208,12 @@
   .remote .control:global([aria-disabled="true"]) { opacity: .5; cursor: not-allowed; }
   .row :global(button), .control { min-width: 44px; min-height: 44px; }
   .theater-button { display: inline-flex; }
-  .volume { width: clamp(3rem, 6vw, 6rem); }
+  .audio { gap: 0; }
+  .volume { width: 0; flex: none; margin-inline-start: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+  .audio:hover .volume, .audio:has(:focus-visible) .volume, .volume:global([data-dragging]) {
+    width: clamp(3rem, 6vw, 6rem); margin-inline-start: .35rem; opacity: 1; pointer-events: auto;
+  }
+  .audio:has(:focus-visible) .volume { transition: none; }
   media-player:global([data-fullscreen]) .theater-button { display: none; }
   .control { border-radius: 50%; background: transparent; color: inherit; padding: 0; display: grid; place-items: center; cursor: pointer; width: 48px; height: 48px; flex: none; }
   .control:hover, media-caption-button:global([data-active]),
@@ -232,6 +237,7 @@
     .control { width: 44px; height: 44px; }
     .row { gap: .2rem .5rem; }
     .group { gap: .15rem; }
+    .audio { gap: 0; }
     .controls { padding: 0 .375rem .375rem; }
   }
   @media (max-width: 30rem) {
@@ -249,6 +255,7 @@
     .view { grid-area: view; }
   }
   @media (prefers-reduced-motion: no-preference) {
+    .volume { transition: width .16s, margin-inline-start .16s, opacity .16s; }
     .control { transition: background-color .16s, scale .16s; }
     .control:active { scale: .93; }
     #player-options:popover-open { animation: open-options .18s ease-out; }
