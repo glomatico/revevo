@@ -69,7 +69,7 @@
         {#if playlist}<a href={`/playlist/${encodeURIComponent(playlist)}`}>{$pages.firstPage.title}</a>
         {:else}{$pages.firstPage.title}{/if}
       </h2>
-      {#if position >= 0}
+      {#if playlist && position >= 0}
         <p class="queue-position">Video {(position + 1).toLocaleString()}{queueTotal != null ? ` of ${queueTotal.toLocaleString()}` : ''}</p>
       {/if}
     {:else if $pages.loading}
