@@ -7,9 +7,9 @@
   import { getAbortSignal } from 'svelte';
   import { isHLSProvider, TextTrack, type MediaProviderChangeEvent, type MediaTextTrackChangeRequestEvent, type MediaVolumeChangeEvent } from 'vidstack';
   import type { MediaPlayerElement } from 'vidstack/elements';
-  import { mdiPlay, mdiPause, mdiVolumeHigh, mdiVolumeOff, mdiClosedCaptionOutline, mdiFullscreen, mdiFullscreenExit, mdiSkipNext, mdiTune, mdiRectangleOutline, mdiCast, mdiCastConnected, mdiPictureInPictureBottomRightOutline, mdiPictureInPictureBottomRight } from '@mdi/js';
+  import { mdiPlay, mdiPause, mdiVolumeHigh, mdiVolumeOff, mdiClosedCaptionOutline, mdiFullscreen, mdiFullscreenExit, mdiSkipNext, mdiTune, mdiRectangleOutline, mdiCast, mdiCastConnected, mdiPictureInPictureBottomRightOutline, mdiPictureInPictureBottomRight, mdiOpenInNew } from '@mdi/js';
   import { Button } from 'm3-svelte';
-  import { mp4QualitySources, streamUrls } from './playback';
+  import { mp4QualitySources, streamUrls, videoHref } from './playback';
   import { getCaptionText, type Video } from './api/vevo';
   import { preferences, playerStorage } from './preferences';
   import LoadingSpinner from './LoadingSpinner.svelte';
@@ -100,7 +100,7 @@
 
 {#if source}
   {#key source}
-    <media-player bind:this={player} title={video.title} {artist} {artwork} poster={video.thumbnail ?? ''} src={playerSource} view-type="video" playsinline crossorigin="anonymous"
+    <media-player bind:this={player} class:embedded title={video.title} {artist} {artwork} poster={video.thumbnail ?? ''} src={playerSource} view-type="video" playsinline crossorigin="anonymous"
       style:--player-controls-height={`${controlsHeight}px`}
       autoplay={!embedded && (playRequested || !$preferences.disableAutoplay)} onprovider-change={configureProvider}
       storage={playerStorage} {volume} {muted} onvolume-change={rememberVolume}
@@ -110,6 +110,18 @@
       <media-provider><media-poster class="vds-poster" alt={video.title}></media-poster></media-provider>
       <span class="buffering"><LoadingSpinner label="Buffering video" /></span>
       <media-captions class="vds-captions"></media-captions>
+      {#if embedded}
+        <header class="embed-header">
+          <div class="embed-details">
+            <h1 title={video.title}>{video.title}</h1>
+            {#if artist}<p title={artist}>{artist}</p>{/if}
+          </div>
+          <Button variant="tonal" iconType="left" href={videoHref(video.id)} target="_blank" rel="noreferrer"
+            aria-label="Open in Revevo (opens in a new tab)" title="Open in Revevo (opens in a new tab)">
+            {@render icon(mdiOpenInNew)}<span><span class="open-label">Open in{' '}</span>Revevo</span>
+          </Button>
+        </header>
+      {/if}
       <media-controls hide-on-mouse-leave bind:clientHeight={controlsHeight}>
         <div class="controls">
           <div class="progress">
@@ -174,6 +186,18 @@
   media-controls { display: block; container-type: inline-size; position: absolute; inset: auto 0 0; z-index: 2; opacity: 0; visibility: hidden; transition: opacity .16s, visibility .16s; }
   media-controls:global([data-visible]), media-player:global([data-paused]) media-controls,
   media-controls:has(:popover-open) { opacity: 1; visibility: visible; }
+  .embed-header {
+    position: absolute; inset: 0 0 auto; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem;
+    padding: .75rem clamp(.75rem, 2vw, 1.25rem) 1.5rem; color: #fff; color-scheme: dark;
+    background: linear-gradient(#000d, #0009 70%, transparent); opacity: 0; visibility: hidden; transition: opacity .16s, visibility .16s;
+  }
+  media-player:global([data-controls]) .embed-header, media-player:global([data-paused]) .embed-header,
+  media-player:not(:global([data-can-play])) .embed-header, .embed-header:focus-within { opacity: 1; visibility: visible; }
+  .embed-details { min-width: 0; }
+  .embed-details h1, .embed-details p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .embed-details h1 { margin: 0; font-size: clamp(1rem, 2.5vw, 1.25rem); font-weight: 600; line-height: 1.3; }
+  .embed-details p { margin: .125rem 0 0; font-size: .875rem; line-height: 1.4; color: #ddd; }
+  .embed-header :global(a) { min-height: 44px; white-space: nowrap; }
   .controls { pointer-events: auto; padding: .15rem clamp(.5rem, 1.4vw, 1.25rem) .5rem; background: color-mix(in srgb, var(--container) 94%, transparent); color: var(--on-surface); cursor: auto; }
   .progress, .group { display: flex; align-items: center; gap: .35rem; }
   .progress { gap: 1rem; }
@@ -210,9 +234,14 @@
     .group { gap: .15rem; }
     .controls { padding: 0 .375rem .375rem; }
   }
+  @media (max-width: 30rem) {
+    .embed-header { padding: .5rem .5rem 1rem; gap: .5rem; }
+    .open-label { display: none; }
+  }
   @container (max-width: 23rem) {
     .controls { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'progress audio' 'transport view'; align-items: center; column-gap: .5rem; }
-    .controls:has(.remote :global([data-supported])) { grid-template-areas: 'progress progress' 'transport audio' 'view view'; }
+    media-player:not(.embedded) .controls:has(.remote :global([data-supported])) { grid-template-areas: 'progress progress' 'transport audio' 'view view'; }
+    media-player.embedded .controls { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'progress progress audio' 'transport view view'; }
     .row { display: contents; }
     .progress { grid-area: progress; gap: .5rem; }
     .transport { grid-area: transport; }
@@ -225,5 +254,5 @@
     #player-options:popover-open { animation: open-options .18s ease-out; }
     @keyframes open-options { from { opacity: 0; translate: 0 .4rem; } }
   }
-  @media (prefers-reduced-motion: reduce) { media-controls { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { media-controls, .embed-header { transition: none; } }
 </style>

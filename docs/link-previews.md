@@ -23,6 +23,6 @@ The head should contain that video's `og:title`, `og:image`, `og:url`, and `twit
 
 ## Embedded playback
 
-`/embed/<ISRC>` is a minimal, responsive iframe player. It prefers MP4, falls back to HLS when needed, and waits for the viewer to press Play. The video Share dialog provides iframe code. Twitter Player Card metadata points to this player, while Open Graph video metadata points directly to the MP4.
+`/embed/<ISRC>` is a minimal, responsive iframe player. It prefers MP4, falls back to HLS when needed, and waits for the viewer to press Play. A header shows the video title, artist names, and a button to open the full video page in a new tab; it fades with the controls during playback. The video Share dialog provides iframe code. Twitter Player Card metadata points to this player, while Open Graph video metadata points directly to the MP4.
 
 Social platforms control whether they accept video/player cards and may cache previews of previously shared links. Some platforms require domain approval or use their own allowlists; tags alone cannot guarantee in-chat playback everywhere.
