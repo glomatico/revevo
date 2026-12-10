@@ -91,7 +91,8 @@
     }
   }
 
-  function closeOptions(event: MouseEvent) {
+  function closeOptions(event: MouseEvent | KeyboardEvent) {
+    if (event instanceof KeyboardEvent && event.key !== 'Enter' && event.key !== ' ') return;
     const control = event.currentTarget as HTMLElement;
     if (control.getAttribute('aria-disabled') !== 'true') control.closest<HTMLElement>('[popover]')?.hidePopover();
   }
@@ -105,11 +106,13 @@
 
 {#snippet remoteControls(inMenu = false)}
   <div class="group remote" class:menu-actions={inMenu}>
-    <media-google-cast-button class="control" aria-label="Cast to a device" title="Cast to a device" onclick={inMenu ? closeOptions : undefined}>
+    <media-google-cast-button class="control" role="button" tabindex="0" aria-label="Cast to a device" title="Cast to a device"
+      onclick={inMenu ? closeOptions : undefined} onkeydown={inMenu ? closeOptions : undefined}>
       {@render icon(mdiCast, 'off')}{@render icon(mdiCastConnected, 'on')}
       {#if inMenu}<span>Cast to a device</span>{/if}
     </media-google-cast-button>
-    <media-pip-button class="control" disabled={!pipReady} aria-label="Picture-in-picture" title="Picture-in-picture" onclick={inMenu ? closeOptions : undefined}>
+    <media-pip-button class="control" role="button" tabindex="0" disabled={!pipReady} aria-label="Picture-in-picture" title="Picture-in-picture"
+      onclick={inMenu ? closeOptions : undefined} onkeydown={inMenu ? closeOptions : undefined}>
       {@render icon(mdiPictureInPictureBottomRightOutline, 'off')}{@render icon(mdiPictureInPictureBottomRight, 'on')}
       {#if inMenu}<span>Picture-in-picture</span>{/if}
     </media-pip-button>
@@ -125,7 +128,10 @@
       onmedia-text-track-change-request={rememberCaptions}
       onerror={() => { if (source) source = sources[sources.indexOf(source) + 1]; }}
       onended={() => { if (canAdvance && !$preferences.disableAutoplay) onnext(); }}>
-      <media-provider><media-poster class="vds-poster" alt={video.title}></media-poster></media-provider>
+      <media-provider>
+        <media-poster class="vds-poster" alt={video.title}></media-poster>
+        <media-gesture event="pointerup" action="toggle:paused"></media-gesture>
+      </media-provider>
       <span class="buffering"><LoadingSpinner label="Buffering video" /></span>
       <media-captions class="vds-captions"></media-captions>
       {#if embedded}
@@ -190,6 +196,7 @@
   media-player:global([data-fullscreen]) { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; }
   media-provider { height: 100%; min-height: 0; }
   media-provider :global(video) { height: 100%; object-fit: contain; background: #000; }
+  media-gesture { display: block; position: absolute; inset: 0; }
   .buffering { display: none; position: absolute; inset: 0; place-items: center; pointer-events: none; z-index: 1; color-scheme: dark; }
   media-player:not(:global([data-can-play])) .buffering, media-player:global([data-buffering]) .buffering { display: grid; }
   .vds-captions { bottom: .5rem; }
