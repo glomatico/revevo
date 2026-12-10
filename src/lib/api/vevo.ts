@@ -40,6 +40,10 @@ export interface Video extends VideoCard {
   captions: Record<'vtt' | 'srt' | 'ttml', { url: string } | null> | null;
 }
 
+export type VideoPreview = Pick<VideoCard, 'id' | 'title' | 'thumbnail' | 'duration' | 'mp4' | 'unavailable'> & {
+  artists: { artist: Pick<ArtistRef, 'name'> | null }[];
+};
+
 export interface VideoPage {
   videos: VideoCard[];
   title?: string;
@@ -154,6 +158,15 @@ export async function getVideo(id: string, signal: AbortSignal) {
     } }`, { id }, signal
   );
   return data.video;
+}
+
+export async function getVideoPreview(id: string, signal: AbortSignal) {
+  const { video } = await request<{ video: VideoPreview | null }>(
+    `query VideoPreview($id: String!) { video(id: $id) {
+      id title thumbnail duration unavailable mp4 { quality url } artists { artist { name } }
+    } }`, { id }, signal
+  );
+  return video;
 }
 
 export async function getCaptionText(url: string, signal: AbortSignal) {

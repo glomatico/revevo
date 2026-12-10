@@ -2,9 +2,20 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "build",
+  "trailingSlash": false,
+  "functions": {
+    "api/**/*.ts": {
+      "includeFiles": "build/index.html",
+      "maxDuration": 10
+    }
+  },
   "rewrites": [
     {
-      "source": "/:path*",
+      "source": "/video/:id",
+      "destination": "/api/video/:id"
+    },
+    {
+      "source": "/:path((?!api/).*)",
       "destination": "/index.html"
     }
   ]

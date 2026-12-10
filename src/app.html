@@ -3,7 +3,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      try {
+        const theme = JSON.parse(localStorage.getItem('app-settings') || '{}').theme;
+        if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     <link rel="icon" href="%sveltekit.assets%/favicon.ico" />
+    <!-- revevo-preview:start -->
+    <title>Revevo</title>
+    <meta name="description" content="Discover and watch music videos on Revevo." />
+    <meta property="og:site_name" content="Revevo" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Revevo" />
+    <meta property="og:description" content="Discover and watch music videos on Revevo." />
+    <meta property="og:image" content="https://img.vevo.com/images/defaultbackstageassets/vevo.png?width=720&amp;height=720" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Revevo" />
+    <meta name="twitter:description" content="Discover and watch music videos on Revevo." />
+    <meta name="twitter:image" content="https://img.vevo.com/images/defaultbackstageassets/vevo.png?width=720&amp;height=720" />
+    <!-- revevo-preview:end -->
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

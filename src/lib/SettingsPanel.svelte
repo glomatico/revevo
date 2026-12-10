@@ -20,6 +20,14 @@
 
 <SidePanel title="Settings" bind:this={panel}>
   <fieldset>
+    <legend>Theme</legend>
+    <div class="formats">
+      {#each ['system', 'dark', 'light'] as theme}
+        <label><RadioAnim1><input type="radio" name="theme" value={theme} bind:group={$preferences.theme} /></RadioAnim1>{theme[0].toUpperCase() + theme.slice(1)}</label>
+      {/each}
+    </div>
+  </fieldset>
+  <fieldset>
     <legend>Playback method</legend>
     <div class="formats">
       {#each ['hls', 'mp4'] as format}

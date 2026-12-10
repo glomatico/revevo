@@ -1,6 +1,6 @@
 # Working on Revevo
 
-- Build a static SvelteKit SPA with TypeScript. The **user's browser calls Vevo directly**. Do not introduce SSR, server routes, proxy services, or a server-side token exchange.
+- Build a static SvelteKit SPA with TypeScript. The **user's browser calls Vevo directly**. The metadata-only Vercel function for video link previews is an approved exception: it may fetch public Vevo metadata and add head tags to the static app shell. Do not introduce full SSR, media proxy services, or a server-side token exchange.
 - Use the Vue baseline at `968ae6b` as a feature and URL reference. The rewrite lives on `rewrite/svelte-m3`. Leave the README until the end of the migration.
 - Keep transport and typed API responses in `src/lib/api`. Keep playback, queue, download, and preference logic separate from route markup. Prefer local state; share it only when multiple features need it.
 - Use `m3-svelte` components and shared Material Design 3 tokens for the app UI. Support keyboard navigation, visible focus, touch targets, and narrow layouts.

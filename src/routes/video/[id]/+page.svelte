@@ -100,7 +100,7 @@
   @media (prefers-reduced-motion: reduce) { .queue-position { --m3-easing-fast: 0s; } }
   .player-placeholder {
     display: grid; place-items: center; width: 100%; max-height: var(--watch-player-max-height, none);
-    aspect-ratio: 16 / 9; background: #000; border-radius: var(--watch-player-radius, var(--card-shape));
+    aspect-ratio: 16 / 9; background: #000; color-scheme: dark; border-radius: var(--watch-player-radius, var(--card-shape));
   }
   :global(main:has(.watch.theater)) { max-width: none; padding-inline: 0; padding-top: 0; }
   .watch.theater { --watch-player-max-height: 77dvh; --watch-player-radius: 0px; gap: 1rem 0; }

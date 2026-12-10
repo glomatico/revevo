@@ -1,4 +1,4 @@
-import type { Video, VideoCard } from './api/vevo';
+import type { Video, VideoCard } from './api/vevo.ts';
 import type { VideoSrc } from 'vidstack';
 
 export function mp4QualitySources(video: Video, preferredUrl: string): VideoSrc[] {
@@ -13,7 +13,7 @@ export function mp4QualitySources(video: Video, preferredUrl: string): VideoSrc[
   }).sort((a, b) => Number(b.src === preferredUrl) - Number(a.src === preferredUrl));
 }
 
-export function bestMp4Url(video: VideoCard) {
+export function bestMp4Url(video: Pick<VideoCard, 'mp4'>) {
   const mp4 = video.mp4?.filter(stream => stream.url) ?? [];
   const best = ['high', 'medium', 'low'].map(quality => mp4.find(stream => stream.quality === quality))
     .find(Boolean) ?? mp4[0];

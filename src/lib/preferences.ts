@@ -3,6 +3,7 @@ import type { MediaStorage } from 'vidstack';
 import { readDownloadOptions, type DownloadOptions } from './download-options.ts';
 
 export interface Preferences {
+  theme: 'system' | 'dark' | 'light';
   playbackMethod: 'hls' | 'mp4';
   enableCaptions: boolean;
   hideExplicit: boolean;
@@ -16,6 +17,7 @@ export interface Preferences {
 
 const storageKey = 'app-settings';
 const defaults: Preferences = {
+  theme: 'system',
   playbackMethod: 'hls', enableCaptions: false, hideExplicit: false, disableAutoplay: false,
   volume: 1, muted: false, quality: 'auto', askBeforeDownload: true, download: readDownloadOptions()
 };
@@ -24,6 +26,7 @@ function readPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
     return {
+      theme: saved.theme === 'dark' || saved.theme === 'light' ? saved.theme : 'system',
       enableCaptions: saved.enableCaptions === true,
       disableAutoplay: saved.disableAutoplay === true,
       hideExplicit: saved.hideExplicit === true,

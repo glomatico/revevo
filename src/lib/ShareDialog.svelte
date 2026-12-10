@@ -10,6 +10,23 @@
 
   let { title, kind, url, open = $bindable() }: { title: string; kind: ShareKind; url: string; open: boolean } = $props();
   let message = $state('');
+  const embedCode = $derived.by(() => {
+    if (kind !== 'video') return '';
+    const link = new URL(url);
+    const match = /^\/video\/([a-z0-9]{12})\/?$/i.exec(link.pathname);
+    if (!match) return '';
+    const source = new URL(`/embed/${match[1]}`, link.origin).href;
+    return `<iframe src="${source}" title="Revevo video player" width="560" height="315" style="width:100%;aspect-ratio:16/9;height:auto;border:0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+  });
+
+  async function copyEmbed() {
+    try {
+      await navigator.clipboard.writeText(embedCode);
+      message = 'Embed code copied.';
+    } catch {
+      message = 'Select the embed code below and copy it manually.';
+    }
+  }
 
   async function copyLink() {
     try {
@@ -43,6 +60,10 @@
         <Button variant="outlined" iconType="left" onclick={share}><Icon path={mdiShareVariantOutline} /> Share via device</Button>
       {/if}
     </div>
+    {#if embedCode}
+      <TextFieldOutlined label="Embed code" readonly value={embedCode} onfocus={event => event.currentTarget.select()} />
+      <Button variant="outlined" iconType="left" onclick={copyEmbed}><Icon path={mdiContentCopy} /> Copy embed code</Button>
+    {/if}
     <span role="status">{message}</span>
   </div>
   {#snippet buttons()}<Button variant="text">Close</Button>{/snippet}
@@ -51,6 +72,6 @@
 <style>
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
   .share-content { display: grid; gap: .75rem; }
-  .share-content > :global(:first-child) { min-width: 0; }
+  .share-content > :global(*) { min-width: 0; }
   [role="status"]:empty { display: none; }
 </style>

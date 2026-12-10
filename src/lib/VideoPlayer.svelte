@@ -3,6 +3,7 @@
   import 'vidstack/player/ui';
   import 'vidstack/player/styles/base.css';
   import 'vidstack/player/styles/default/captions.css';
+  import 'vidstack/player/styles/default/poster.css';
   import { getAbortSignal } from 'svelte';
   import { isHLSProvider, TextTrack, type MediaProviderChangeEvent, type MediaTextTrackChangeRequestEvent, type MediaVolumeChangeEvent } from 'vidstack';
   import type { MediaPlayerElement } from 'vidstack/elements';
@@ -13,11 +14,16 @@
   import { preferences, playerStorage } from './preferences';
   import LoadingSpinner from './LoadingSpinner.svelte';
   import PlayerOptions from './PlayerOptions.svelte';
+  import { trackMediaSession, setMediaSessionNext } from './media-session';
+  import { webLink } from './video-metadata';
 
-  let { video, canAdvance, playRequested, onnext, theater, ontoggleTheater }: {
+  let { video, canAdvance, playRequested, onnext, theater, ontoggleTheater, embedded = false }: {
     video: Video; canAdvance: boolean; playRequested: boolean; onnext: () => void; theater: boolean; ontoggleTheater?: () => void;
+    embedded?: boolean;
   } = $props();
-  let playbackMethod = $derived($preferences.playbackMethod);
+  let playbackMethod = $derived(embedded ? 'mp4' : $preferences.playbackMethod);
+  let artist = $derived([...new Set(video.artists.flatMap(({ artist }) => artist?.name ? [artist.name] : []))].join(', '));
+  let artwork = $derived(webLink(video.thumbnail) ? [{ src: video.thumbnail }] : []);
   let sources = $derived(streamUrls(video, playbackMethod));
   let source = $derived<string | undefined>(sources[0]);
   let playerSource = $derived(source && source !== video.hls ? mp4QualitySources(video, source) : source);
@@ -26,6 +32,8 @@
   let enableCaptions = $derived($preferences.enableCaptions);
   const volume = $derived($preferences.volume);
   const muted = $derived($preferences.muted);
+  $effect(() => { if (player) return trackMediaSession(player); });
+  $effect(() => { if (player) return setMediaSessionNext(canAdvance ? onnext : null); });
   $effect(() => {
     const url = video.captions?.vtt?.url;
     captionTrack = undefined;
@@ -76,13 +84,13 @@
 
 {#if source}
   {#key source}
-    <media-player bind:this={player} title={video.title} src={playerSource} view-type="video" playsinline crossorigin="anonymous"
-      autoplay={playRequested || !$preferences.disableAutoplay} onprovider-change={configureProvider}
+    <media-player bind:this={player} title={video.title} {artist} {artwork} poster={video.thumbnail ?? ''} src={playerSource} view-type="video" playsinline crossorigin="anonymous"
+      autoplay={!embedded && (playRequested || !$preferences.disableAutoplay)} onprovider-change={configureProvider}
       storage={playerStorage} {volume} {muted} onvolume-change={rememberVolume}
       onmedia-text-track-change-request={rememberCaptions}
       onerror={() => { if (source) source = sources[sources.indexOf(source) + 1]; }}
       onended={() => { if (canAdvance && !$preferences.disableAutoplay) onnext(); }}>
-      <media-provider></media-provider>
+      <media-provider><media-poster class="vds-poster" alt={video.title}></media-poster></media-provider>
       <span class="buffering"><LoadingSpinner label="Buffering video" /></span>
       <media-captions class="vds-captions"></media-captions>
       <media-controls hide-on-mouse-leave>
@@ -94,7 +102,7 @@
           <div class="row">
             <div class="group transport">
               <media-play-button class="control primary">{@render icon(mdiPlay, 'off')}{@render icon(mdiPause, 'on')}</media-play-button>
-              <Button variant="text" iconType="full" aria-label="Next video" disabled={!canAdvance} onclick={onnext}>{@render icon(mdiSkipNext)}</Button>
+               {#if !embedded}<Button variant="text" iconType="full" aria-label="Next video" disabled={!canAdvance} onclick={onnext}>{@render icon(mdiSkipNext)}</Button>{/if}
             </div>
             <div class="group audio">
               <media-mute-button class="control">{@render icon(mdiVolumeHigh, 'on')}{@render icon(mdiVolumeOff, 'off')}</media-mute-button>
@@ -133,7 +141,7 @@
   media-player:global([data-fullscreen]) { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; }
   media-provider { height: 100%; min-height: 0; }
   media-provider :global(video) { height: 100%; object-fit: contain; background: #000; }
-  .buffering { display: none; position: absolute; inset: 0; place-items: center; pointer-events: none; z-index: 1; }
+  .buffering { display: none; position: absolute; inset: 0; place-items: center; pointer-events: none; z-index: 1; color-scheme: dark; }
   media-player:not(:global([data-can-play])) .buffering, media-player:global([data-buffering]) .buffering { display: grid; }
   .vds-captions { bottom: .5rem; }
   media-player:global([data-controls]) .vds-captions { bottom: 6rem; }
