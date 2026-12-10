@@ -131,6 +131,7 @@
       <media-provider>
         <media-poster class="vds-poster" alt={video.title}></media-poster>
         <media-gesture event="pointerup" action="toggle:paused"></media-gesture>
+        <media-gesture event="dblpointerup" action="toggle:fullscreen"></media-gesture>
       </media-provider>
       <span class="buffering"><LoadingSpinner label="Buffering video" /></span>
       <media-captions class="vds-captions"></media-captions>
