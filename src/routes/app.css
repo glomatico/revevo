@@ -26,6 +26,7 @@ main, footer { max-width: 78rem; margin: auto; padding: 1rem clamp(1rem, 4vw, 3r
 main { min-height: 70vh; }
 h1 { font-size: clamp(1.75rem, 4vw, 2.75rem); line-height: 1.15; font-weight: 500; }
 h2 { font-size: 1.45rem; line-height: 1.3; font-weight: 500; }
+.section-label { @apply --m3-label-large; }
 a { color: var(--primary); }
 footer, .supporting { color: var(--muted); }
 button, input, select { font: inherit; }

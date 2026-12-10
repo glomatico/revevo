@@ -18,7 +18,7 @@
               <img src={artist.thumbnail} alt="" loading="lazy" onerror={event => event.currentTarget.setAttribute('hidden', '')} />
             {/if}
           </span>
-          <strong>{artist.name}</strong>
+          <span class="name"><strong title={artist.name}>{artist.name}</strong></span>
         </a>
       </Card>
     </li>
@@ -32,5 +32,6 @@
   a:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
   .portrait { position: relative; display: grid; place-items: center; width: min(7rem, 100%); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--container); color: var(--primary); }
   img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  strong { overflow-wrap: anywhere; }
+  .name { display: grid; place-items: center; width: 100%; min-width: 0; height: 2.6em; line-height: 1.3; }
+  strong { display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 </style>

@@ -38,9 +38,6 @@
 {:else if $pages.complete}
   <h1>Artist not found</h1>
 {/if}
-{#if fullList && artist && !$pages.complete && !$pages.error}
-  <p role="status">Loading videos to sort: {$pages.videos.length.toLocaleString()} of {artist.count.toLocaleString()}</p>
-{/if}
 <PageTail {pages} loadingLabel="Loading artist videos" errorLabel="Couldn’t load artist videos" />
 
 <style>

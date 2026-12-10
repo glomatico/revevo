@@ -52,14 +52,19 @@
   <WatchActions title={video.title} />
   <Card variant="filled">
     <section>
-      <h2>Video details</h2>
+      <h2 class="section-label">Video details</h2>
       <VideoFacts rows={facts} />
-      {#if video.viewCounts}
-        <h3>Views</h3>
-        <VideoFacts rows={views} />
-      {/if}
     </section>
   </Card>
+
+  {#if views.some(([, value]) => value != null)}
+    <Card variant="filled">
+      <section>
+        <h2 class="section-label">Views</h2>
+        <VideoFacts rows={views} />
+      </section>
+    </Card>
+  {/if}
 
   {#if media.length}
     <Card variant="filled">
@@ -100,6 +105,6 @@
     .chevron { transition: transform .2s ease; }
     .streams-panel { transition: grid-template-rows .2s ease; }
   }
-  h2 { margin: .3rem 0 .75rem; font-size: 1.25rem; }
-  h3 { font-size: 1rem; margin: 1rem 0 0; border-top: 1px solid var(--outline); padding-top: .875rem; }
+  section { padding-inline: 1rem; }
+  h2 { display: flex; align-items: center; min-height: 48px; margin: 0; color: var(--primary); }
 </style>
