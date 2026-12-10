@@ -27,7 +27,10 @@
     "node": ">=22.17"
   },
   "dependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@ffmpeg/ffmpeg": "^0.12.15",
     "@mdi/js": "^7.4.47",
+    "hls-parser": "^0.16.2",
     "hls.js": "^1.7.5",
     "m3-svelte": "^7.3.0",
     "vidstack": "^1.15.7"

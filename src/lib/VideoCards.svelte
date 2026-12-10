@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { VideoCard } from './api/vevo';
-  import { bestMp4Url, videoHref } from './playback';
+  import { videoHref } from './playback';
   import { durationLabel, isNewRelease } from './video-metadata';
   import { Card } from 'm3-svelte';
   import { mdiAlphaEBox, mdiNewBox } from '@mdi/js';
@@ -37,7 +37,7 @@
           </div>
         </div>
       </Card>
-      <ItemMenu title={video.title} kind="video" {href} mp4={video.unavailable ? undefined : bestMp4Url(video)} />
+      <ItemMenu title={video.title} kind="video" {href} {video} />
     </li>
   {/each}
 </ul>

@@ -32,12 +32,16 @@ export async function downloadMp4(url: string, title: string, signal: AbortSigna
   signal.throwIfAborted();
   if (!blob.size) throw new Error('Vevo returned an empty file.');
 
+  saveDownload(blob, title, 'mp4');
+}
+
+export function saveDownload(blob: Blob, title: string, extension: 'mp4' | 'mkv') {
   const basename = title.replace(/[<>:"/\\|?*\p{Cc}]/gu, '_').trim() || 'video';
   const link = document.createElement('a');
   const objectUrl = URL.createObjectURL(blob);
   try {
     link.href = objectUrl;
-    link.download = `${basename}.mp4`;
+    link.download = `${basename}.${extension}`;
     link.click();
   } finally {
     // Give the browser a turn to take ownership of the download before releasing the blob.

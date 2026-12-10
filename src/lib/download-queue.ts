@@ -1,13 +1,22 @@
 import { get, writable } from 'svelte/store';
 import { downloadMp4 } from './download.ts';
+import type { DownloadFile } from './download-options.ts';
+
+type Progress = (bytes: number, total: number, percent?: number) => void;
+async function transferFile(file: DownloadFile, signal: AbortSignal, progress: Progress) {
+  if (file.method === 'mp4') return downloadMp4(file.url, file.title, signal, progress);
+  const { downloadHls } = await import('./hls-export.ts');
+  signal.throwIfAborted();
+  return downloadHls(file, signal, progress);
+}
 
 type Status = 'queued' | 'downloading' | 'completed' | 'failed' | 'cancelled';
 interface DownloadItem {
-  id: number; title: string; url: string; status: Status;
-  received: number; total: number; error: string;
+  id: number; file: DownloadFile; status: Status;
+  received: number; percent?: number; error: string;
 }
 
-export function createDownloadQueue(transfer = downloadMp4) {
+export function createDownloadQueue(transfer = transferFile) {
   const items = writable<DownloadItem[]>([]);
   const notice = writable('');
   const storageKey = 'download-manager-used';
@@ -36,13 +45,13 @@ export function createDownloadQueue(transfer = downloadMp4) {
     active = { id: item.id, controller };
     update(item.id, { status: 'downloading' });
     try {
-      await transfer(item.url, item.title, controller.signal, (received, total) => {
-        if (!controller.signal.aborted) update(item.id, { received, total });
+      await transfer(item.file, controller.signal, (received, total, percent) => {
+        if (!controller.signal.aborted) update(item.id, { received, percent: percent ?? (total ? 100 * received / total : undefined) });
       });
       if (!controller.signal.aborted) update(item.id, { status: 'completed' });
     } catch (error) {
       if (!controller.signal.aborted) update(item.id, {
-        status: 'failed', error: error instanceof Error ? error.message : 'Download failed.'
+        status: 'failed', error: error instanceof Error ? error.message : String(error || 'Download failed.')
       });
     } finally {
       active = undefined;
@@ -50,25 +59,26 @@ export function createDownloadQueue(transfer = downloadMp4) {
     }
   }
 
-  function add(url: string, title: string) {
+  function add(file: DownloadFile) {
     if (!get(visible)) {
       visible.set(true);
       try { window.localStorage.setItem(storageKey, 'true'); } catch { /* Keep it visible for this session. */ }
     }
-    if (get(items).some(item => item.url === url && (item.status === 'queued' || item.status === 'downloading'))) {
-      notify(`Already in the download queue: ${title}`);
+    if (get(items).some(item => (item.status === 'queued' || item.status === 'downloading')
+      && JSON.stringify(item.file) === JSON.stringify(file))) {
+      notify(`Already in the download queue: ${file.title}`);
       return;
     }
-    const item: DownloadItem = { id: ++nextId, title, url, status: 'queued', received: 0, total: 0, error: '' };
+    const item: DownloadItem = { id: ++nextId, file, status: 'queued', received: 0, error: '' };
     items.update(list => [...list, item]);
-    notify(`${active ? 'Download queued' : 'Download started'}: ${title}`);
+    notify(`${active ? 'Download queued' : 'Download started'}: ${file.title}`);
     void runNext();
   }
 
   function retry(id: number) {
     const item = get(items).find(entry => entry.id === id);
     if (!item || (item.status !== 'failed' && item.status !== 'cancelled')) return;
-    update(id, { status: 'queued', received: 0, total: 0, error: '' });
+    update(id, { status: 'queued', received: 0, percent: undefined, error: '' });
     void runNext();
   }
 

@@ -2,6 +2,7 @@
   import { mdiCogOutline, mdiRestore } from '@mdi/js';
   import SidePanel from './SidePanel.svelte';
   import Icon from './Icon.svelte';
+  import DownloadFields from './DownloadFields.svelte';
   import { preferences } from './preferences';
   import { Button, RadioAnim1, Switch } from 'm3-svelte';
 
@@ -34,6 +35,12 @@
     </label>
   {/each}
 
+  <h3>Downloads</h3>
+  <DownloadFields options={$preferences.download} onchange={download => { $preferences.download = download; }} />
+  <label class="setting">
+    <span><strong>Ask before downloading</strong><small>Show these options for each download.</small></span>
+    <Switch aria-label="Ask before downloading" bind:checked={$preferences.askBeforeDownload} />
+  </label>
   <div class="reset"><Button variant="outlined" iconType="left" onclick={preferences.reset}><Icon path={mdiRestore} /> Reset to defaults</Button></div>
 </SidePanel>
 

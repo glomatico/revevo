@@ -46,13 +46,13 @@ test('MP4 progress counts received bytes with and without a content length', asy
 
 test('retry, cancel and clear ignore late progress and preserve first-use visibility', async () => {
   const attempts = [];
-  const queue = createDownloadQueue((url, title, signal, progress) => {
+  const queue = createDownloadQueue(({ url }, signal, progress) => {
     const pending = Promise.withResolvers();
     attempts.push({ url, signal, progress, ...pending });
     return pending.promise;
   });
-  queue.add('first.mp4', 'First');
-  queue.add('second.mp4', 'Second');
+  queue.add({ method: 'mp4', url: 'first.mp4', title: 'First' });
+  queue.add({ method: 'mp4', url: 'second.mp4', title: 'Second' });
   const [first, second] = get(queue);
   attempts[0].progress(20, 100);
   assert.equal(get(queue)[0].received, 20);

@@ -2,13 +2,15 @@
   import { page } from '$app/state';
   import { Button, Menu, MenuItem } from 'm3-svelte';
   import { mdiDotsVertical, mdiDownloadOutline, mdiShareVariantOutline } from '@mdi/js';
-  import { downloads } from './download-queue';
+  import { requestDownload } from './download-prompt';
+  import { canDownload } from './download-options';
+  import type { VideoCard } from './api/vevo';
   import { holdCardMenu } from './card-hold';
   import Icon from './Icon.svelte';
   import ShareDialog, { type ShareKind } from './ShareDialog.svelte';
 
-  let { title, kind, href, mp4, inline = false }: {
-    title: string; kind: ShareKind; href: string; mp4?: string; inline?: boolean;
+  let { title, kind, href, video, inline = false }: {
+    title: string; kind: ShareKind; href: string; video?: VideoCard; inline?: boolean;
   } = $props();
   const id = $props.id();
   let popover: HTMLDivElement;
@@ -26,8 +28,8 @@
     <MenuItem onclick={() => { popover.hidePopover(); shareOpen = true; }}>
       <Icon path={mdiShareVariantOutline} /> Share
     </MenuItem>
-    {#if mp4}
-      <MenuItem onclick={() => { popover.hidePopover(); if (mp4) downloads.add(mp4, title); }}>
+    {#if video && canDownload(video)}
+      <MenuItem onclick={() => { popover.hidePopover(); requestDownload(video); }}>
         <Icon path={mdiDownloadOutline} /> Download
       </MenuItem>
     {/if}

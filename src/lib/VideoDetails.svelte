@@ -5,13 +5,12 @@
   import Icon from './Icon.svelte';
   import VideoFacts from './VideoFacts.svelte';
   import ShareButton from './ShareButton.svelte';
-  import { downloads } from './download-queue';
-  import { bestMp4Url } from './playback';
+  import { requestDownload } from './download-prompt';
+  import { canDownload } from './download-options';
   import { dateLabel, durationLabel, webLink, type Fact } from './video-metadata';
 
   let { video }: { video: Video } = $props();
   let streamsOpen = $state(false);
-  const mp4 = $derived(video.unavailable ? undefined : bestMp4Url(video));
   const streamsId = $props.id();
   const facts = $derived<Fact[]>([
     ['Duration', durationLabel(video.duration)], ['Genre', video.genre], ['Label', video.label],
@@ -54,8 +53,8 @@
 
   <div class="actions">
     <ShareButton title={video.title} kind="video" />
-    {#if mp4}
-      <Button variant="outlined" iconType="left" onclick={() => { if (mp4) downloads.add(mp4, video.title); }}>
+    {#if canDownload(video)}
+      <Button variant="outlined" iconType="left" onclick={() => requestDownload(video)}>
         <Icon path={mdiDownloadOutline} /> Download
       </Button>
     {/if}

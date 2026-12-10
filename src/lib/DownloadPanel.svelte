@@ -29,11 +29,12 @@
       <ul>
         {#each $downloads as item (item.id)}
           <li>
-            <strong>{item.title}</strong>
+            <strong>{item.file.title}</strong>
+            <small>{item.file.method === 'mp4' ? 'Raw MP4' : `HLS · ${item.file.container.toUpperCase()}`}</small>
             <small>{labels[item.status]}{item.error ? `: ${item.error}` : ''}</small>
             {#if item.status === 'downloading'}
-              <progress value={item.total ? item.received : undefined} max={item.total || 1} aria-label={`Downloading ${item.title}`}></progress>
-              <small>{item.total ? `${Math.min(100, Math.floor(100 * item.received / item.total))}% · ` : ''}{(item.received / 1048576).toFixed(1)} MiB received</small>
+              <progress value={item.percent} max={100} aria-label={`Downloading ${item.file.title}`}></progress>
+              <small>{item.percent != null ? `${Math.min(100, Math.floor(item.percent))}% · ` : ''}{(item.received / 1048576).toFixed(1)} MiB received</small>
             {/if}
             {#if item.status === 'queued' || item.status === 'downloading'}
               <Button variant="text" onclick={() => downloads.cancel(item.id)}>Cancel</Button>

@@ -1,5 +1,6 @@
 import { get, writable } from 'svelte/store';
 import type { MediaStorage } from 'vidstack';
+import { readDownloadOptions, type DownloadOptions } from './download-options.ts';
 
 export interface Preferences {
   playbackMethod: 'hls' | 'mp4';
@@ -9,12 +10,14 @@ export interface Preferences {
   volume: number;
   muted: boolean;
   quality: string;
+  askBeforeDownload: boolean;
+  download: DownloadOptions;
 }
 
 const storageKey = 'app-settings';
 const defaults: Preferences = {
   playbackMethod: 'hls', enableCaptions: false, hideExplicit: false, disableAutoplay: false,
-  volume: 1, muted: false, quality: 'auto'
+  volume: 1, muted: false, quality: 'auto', askBeforeDownload: true, download: readDownloadOptions()
 };
 
 function readPreferences(): Preferences {
@@ -27,10 +30,12 @@ function readPreferences(): Preferences {
       playbackMethod: saved.playbackMethod === 'mp4' ? 'mp4' : 'hls',
       volume: Number.isFinite(saved.volume) && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : defaults.volume,
       muted: saved.muted === true,
-      quality: typeof saved.quality === 'string' && saved.quality ? saved.quality : defaults.quality
+      quality: typeof saved.quality === 'string' && saved.quality ? saved.quality : defaults.quality,
+      askBeforeDownload: saved.askBeforeDownload !== false,
+      download: readDownloadOptions(saved.download)
     };
   } catch {
-    return { ...defaults };
+    return { ...defaults, download: readDownloadOptions() };
   }
 }
 
@@ -45,7 +50,7 @@ function set(value: Preferences) {
   }
 }
 
-export const preferences = { subscribe: store.subscribe, set, reset: () => set({ ...defaults }) };
+export const preferences = { subscribe: store.subscribe, set, reset: () => set({ ...defaults, download: readDownloadOptions() }) };
 
 // Vidstack reads these when a provider (including a new MP4 rendition) becomes ready.
 // Keep its playback position, speed and track defaults independent of the saved volume.

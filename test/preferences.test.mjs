@@ -16,11 +16,13 @@ test('settings retain legacy values and reset to fresh defaults after edits', as
   });
 
   const { preferences } = await import('../src/lib/preferences.ts');
-  const playbackDefaults = { volume: 1, muted: false, quality: 'auto' };
+  const playbackDefaults = { volume: 1, muted: false, quality: 'auto', askBeforeDownload: true,
+    download: { method: 'hls', resolution: 0, container: 'mkv', subtitles: true, tags: true } };
   assert.deepEqual(get(preferences), { ...saved, ...playbackDefaults });
-  preferences.set({ ...get(preferences), volume: 0.25, muted: true, quality: '720p' });
+  const choices = { askBeforeDownload: false, download: { ...playbackDefaults.download, resolution: 720, container: 'mp4', tags: false } };
+  preferences.set({ ...get(preferences), ...choices, volume: 0.25, muted: true, quality: '720p' });
   const restored = await import('../src/lib/preferences.ts?reload');
-  assert.deepEqual(get(restored.preferences), { ...saved, volume: 0.25, muted: true, quality: '720p' });
+  assert.deepEqual(get(restored.preferences), { ...saved, ...choices, volume: 0.25, muted: true, quality: '720p' });
   assert.equal(await restored.playerStorage.getVolume(), 0.25);
   assert.equal(await restored.playerStorage.getMuted(), true);
   preferences.reset();
