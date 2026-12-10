@@ -7,6 +7,10 @@ interface ArtistRef {
   name: string;
 }
 
+export interface ArtistCard extends ArtistRef {
+  thumbnail: string | null;
+}
+
 export interface VideoCard {
   id: string;
   title: string;
@@ -106,6 +110,17 @@ export async function searchVideos(query: string, offset: number, explicit: bool
   );
   const { items, itemsCount } = data.videoSearch;
   return { videos: items, nextOffset: nextOffset(offset, items.length, itemsCount) };
+}
+
+export async function searchArtists(query: string, offset: number, explicit: boolean, signal: AbortSignal) {
+  const { artistSearch } = await request<{ artistSearch: { items: ArtistCard[]; itemsCount: number } }>(
+    `query SearchArtists($query: String!, $offset: Int, $explicit: Boolean) {
+      artistSearch(query: $query, offset: $offset, limit: ${pageSize}, explicit: $explicit) {
+        itemsCount items { id name thumbnail }
+      }
+    }`, { query, offset, explicit }, signal
+  );
+  return { items: artistSearch.items, nextOffset: nextOffset(offset, artistSearch.items.length, artistSearch.itemsCount) };
 }
 
 export async function getArtistPage(id: string, offset: number, explicit: boolean, signal: AbortSignal) {

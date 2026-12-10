@@ -1,10 +1,11 @@
 <script lang="ts">
   import { Button } from 'm3-svelte';
-  import type { createVideoPages } from './api/video-pages';
+  import type { Readable } from 'svelte/store';
   import LoadingSpinner from './LoadingSpinner.svelte';
 
   let { pages, loadingLabel, errorLabel, showSpinner = true }: {
-    pages: ReturnType<typeof createVideoPages>; loadingLabel: string; errorLabel: string; showSpinner?: boolean;
+    pages: Readable<{ loading: boolean; complete: boolean; error: string }> & { load(): Promise<void> };
+    loadingLabel: string; errorLabel: string; showSpinner?: boolean;
   } = $props();
 
   function observe(node: HTMLElement) {
