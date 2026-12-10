@@ -7,7 +7,7 @@
   import { getAbortSignal } from 'svelte';
   import { isHLSProvider, TextTrack, type MediaProviderChangeEvent, type MediaTextTrackChangeRequestEvent, type MediaVolumeChangeEvent } from 'vidstack';
   import type { MediaPlayerElement } from 'vidstack/elements';
-  import { mdiPlay, mdiPause, mdiVolumeHigh, mdiVolumeOff, mdiClosedCaptionOutline, mdiFullscreen, mdiFullscreenExit, mdiSkipNext, mdiTune, mdiRectangleOutline } from '@mdi/js';
+  import { mdiPlay, mdiPause, mdiVolumeHigh, mdiVolumeOff, mdiClosedCaptionOutline, mdiFullscreen, mdiFullscreenExit, mdiSkipNext, mdiTune, mdiRectangleOutline, mdiCast, mdiCastConnected, mdiPictureInPictureBottomRightOutline, mdiPictureInPictureBottomRight } from '@mdi/js';
   import { Button } from 'm3-svelte';
   import { mp4QualitySources, streamUrls } from './playback';
   import { getCaptionText, type Video } from './api/vevo';
@@ -28,12 +28,28 @@
   let source = $derived<string | undefined>(sources[0]);
   let playerSource = $derived(source && source !== video.hls ? mp4QualitySources(video, source) : source);
   let player = $state<MediaPlayerElement>();
+  let controlsHeight = $state(0);
+  let pipReady = $state(false);
   let captionTrack = $state.raw<TextTrack>();
   let enableCaptions = $derived($preferences.enableCaptions);
   const volume = $derived($preferences.volume);
   const muted = $derived($preferences.muted);
   $effect(() => { if (player) return trackMediaSession(player); });
   $effect(() => { if (player) return setMediaSessionNext(canAdvance ? onnext : null); });
+  $effect(() => {
+    pipReady = false;
+    if (!player) return;
+    const element = player;
+    const update = () => {
+      const video = element.querySelector('video');
+      pipReady = !!video && video.readyState >= HTMLMediaElement.HAVE_METADATA && video.videoWidth > 0;
+    };
+    // HLS can report can-play from its manifest before the native video has metadata.
+    const events = ['loadedmetadata', 'loadeddata', 'emptied', 'loadstart'];
+    for (const event of events) element.addEventListener(event, update, true);
+    update();
+    return () => { for (const event of events) element.removeEventListener(event, update, true); };
+  });
   $effect(() => {
     const url = video.captions?.vtt?.url;
     captionTrack = undefined;
@@ -85,6 +101,7 @@
 {#if source}
   {#key source}
     <media-player bind:this={player} title={video.title} {artist} {artwork} poster={video.thumbnail ?? ''} src={playerSource} view-type="video" playsinline crossorigin="anonymous"
+      style:--player-controls-height={`${controlsHeight}px`}
       autoplay={!embedded && (playRequested || !$preferences.disableAutoplay)} onprovider-change={configureProvider}
       storage={playerStorage} {volume} {muted} onvolume-change={rememberVolume}
       onmedia-text-track-change-request={rememberCaptions}
@@ -93,7 +110,7 @@
       <media-provider><media-poster class="vds-poster" alt={video.title}></media-poster></media-provider>
       <span class="buffering"><LoadingSpinner label="Buffering video" /></span>
       <media-captions class="vds-captions"></media-captions>
-      <media-controls hide-on-mouse-leave>
+      <media-controls hide-on-mouse-leave bind:clientHeight={controlsHeight}>
         <div class="controls">
           <div class="progress">
             <media-time-slider aria-label="Seek" class="slider"><span class="rail"></span></media-time-slider>
@@ -102,11 +119,19 @@
           <div class="row">
             <div class="group transport">
               <media-play-button class="control primary">{@render icon(mdiPlay, 'off')}{@render icon(mdiPause, 'on')}</media-play-button>
-               {#if !embedded}<Button variant="text" iconType="full" aria-label="Next video" disabled={!canAdvance} onclick={onnext}>{@render icon(mdiSkipNext)}</Button>{/if}
+              {#if !embedded}<Button variant="text" iconType="full" aria-label="Next video" disabled={!canAdvance} onclick={onnext}>{@render icon(mdiSkipNext)}</Button>{/if}
             </div>
             <div class="group audio">
               <media-mute-button class="control">{@render icon(mdiVolumeHigh, 'on')}{@render icon(mdiVolumeOff, 'off')}</media-mute-button>
               <media-volume-slider aria-label="Volume" class="slider volume"><span class="rail"></span></media-volume-slider>
+            </div>
+            <div class="group remote">
+              <media-google-cast-button class="control" aria-label="Cast to a device" title="Cast to a device">
+                {@render icon(mdiCast, 'off')}{@render icon(mdiCastConnected, 'on')}
+              </media-google-cast-button>
+              <media-pip-button class="control" disabled={!pipReady} aria-label="Picture-in-picture" title="Picture-in-picture">
+                {@render icon(mdiPictureInPictureBottomRightOutline, 'off')}{@render icon(mdiPictureInPictureBottomRight, 'on')}
+              </media-pip-button>
             </div>
             <div class="group view">
               {#if captionTrack}<media-caption-button class="control">{@render icon(mdiClosedCaptionOutline)}</media-caption-button>{/if}
@@ -144,7 +169,8 @@
   .buffering { display: none; position: absolute; inset: 0; place-items: center; pointer-events: none; z-index: 1; color-scheme: dark; }
   media-player:not(:global([data-can-play])) .buffering, media-player:global([data-buffering]) .buffering { display: grid; }
   .vds-captions { bottom: .5rem; }
-  media-player:global([data-controls]) .vds-captions { bottom: 6rem; }
+  media-player:global([data-controls]) .vds-captions,
+  media-player:global([data-paused]) .vds-captions { bottom: calc(var(--player-controls-height, 88px) + .5rem); }
   media-controls { display: block; container-type: inline-size; position: absolute; inset: auto 0 0; z-index: 2; opacity: 0; visibility: hidden; transition: opacity .16s, visibility .16s; }
   media-controls:global([data-visible]), media-player:global([data-paused]) media-controls,
   media-controls:has(:popover-open) { opacity: 1; visibility: visible; }
@@ -154,12 +180,15 @@
   .progress media-time-slider { flex: 1; min-width: 0; height: 36px; }
   .row { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; }
   .view { margin-inline-start: auto; }
+  .remote:not(:has(:global([data-supported]))), .remote .control:not(:global([data-supported])) { display: none; }
+  .remote .control:global([aria-disabled="true"]) { opacity: .5; cursor: not-allowed; }
   .row :global(button), .control { min-width: 44px; min-height: 44px; }
   .theater-button { display: inline-flex; }
   .volume { width: clamp(3rem, 6vw, 6rem); }
   media-player:global([data-fullscreen]) .theater-button { display: none; }
   .control { border-radius: 50%; background: transparent; color: inherit; padding: 0; display: grid; place-items: center; cursor: pointer; width: 48px; height: 48px; flex: none; }
-  .control:hover, media-caption-button:global([data-active]) { background: color-mix(in srgb, var(--primary) 16%, var(--container)); }
+  .control:hover, media-caption-button:global([data-active]),
+  .remote .control:global([data-active]) { background: color-mix(in srgb, var(--primary) 16%, var(--container)); }
   .primary { background: var(--primary); color: var(--on-primary); }
   .primary:hover { background: color-mix(in srgb, var(--primary) 90%, var(--on-primary)); }
   .time { font-variant-numeric: tabular-nums; font-size: .875rem; white-space: nowrap; }
@@ -172,7 +201,8 @@
   .rail::after { content: ''; position: absolute; left: clamp(0px, var(--slider-fill, 0%), calc(100% - 4px)); top: 50%; translate: 0 -50%; width: 4px; height: 1.25rem; background: var(--primary); border-radius: 1rem; }
   media-play-button:global([data-paused]) .on, media-play-button:not(:global([data-paused])) .off,
   media-mute-button:global([data-muted]) .on, media-mute-button:not(:global([data-muted])) .off,
-  media-fullscreen-button:global([data-active]) .off, media-fullscreen-button:not(:global([data-active])) .on { display: none; }
+  media-fullscreen-button:global([data-active]) .off, media-fullscreen-button:not(:global([data-active])) .on,
+  .remote .control:global([data-active]) .off, .remote .control:not(:global([data-active])) .on { display: none; }
   @media (max-width: 42rem) {
     .control { width: 44px; height: 44px; }
     .row { gap: .2rem .5rem; }
@@ -181,10 +211,12 @@
   }
   @container (max-width: 23rem) {
     .controls { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'progress audio' 'transport view'; align-items: center; column-gap: .5rem; }
+    .controls:has(.remote :global([data-supported])) { grid-template-areas: 'progress progress' 'transport audio' 'remote view'; }
     .row { display: contents; }
     .progress { grid-area: progress; gap: .5rem; }
     .transport { grid-area: transport; }
     .audio { grid-area: audio; justify-self: end; }
+    .remote { grid-area: remote; }
     .view { grid-area: view; }
   }
   @media (prefers-reduced-motion: no-preference) {
