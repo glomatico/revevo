@@ -1,5 +1,6 @@
 <script lang="ts">
   import { mdiAccountMusicOutline } from '@mdi/js';
+  import { Button, Card } from 'm3-svelte';
   import type { Video } from './api/vevo';
   import Icon from './Icon.svelte';
   import VideoFacts from './VideoFacts.svelte';
@@ -22,7 +23,7 @@
     ...Object.entries(video.captions ?? {}).map(([format, track]) => ({
       label: `Captions · ${format.toUpperCase()}`, url: track?.url
     }))
-  ].filter(link => webLink(link.url)));
+  ].filter((link): link is { label: string; url: string } => webLink(link.url)));
 </script>
 
 <div class="info">
@@ -45,24 +46,28 @@
     </ul>
   {/if}
 
-  <section class="info-panel">
-    <h2>Video details</h2>
-    <VideoFacts rows={facts} />
-    {#if video.viewCounts}
-      <h3>Views</h3>
-      <VideoFacts rows={views} />
-    {/if}
-  </section>
+  <Card variant="filled">
+    <section>
+      <h2>Video details</h2>
+      <VideoFacts rows={facts} />
+      {#if video.viewCounts}
+        <h3>Views</h3>
+        <VideoFacts rows={views} />
+      {/if}
+    </section>
+  </Card>
 
   {#if media.length}
-    <details class="info-panel">
-      <summary>Streams and captions</summary>
-      <ul class="links">
-        {#each media as link}
-          <li><a href={link.url} target="_blank" rel="noreferrer">{link.label}</a></li>
-        {/each}
-      </ul>
-    </details>
+    <Card variant="filled">
+      <details>
+        <summary>Streams and captions</summary>
+        <ul>
+          {#each media as link}
+            <li><Button variant="outlined" href={link.url} target="_blank" rel="noreferrer">{link.label}</Button></li>
+          {/each}
+        </ul>
+      </details>
+    </Card>
   {/if}
 </div>
 
@@ -75,9 +80,7 @@
   .artist-name small { display: block; text-transform: capitalize; color: var(--muted); font-size: .75rem; }
   .portrait { display: grid; place-items: center; position: relative; width: 44px; height: 44px; flex: none; overflow: hidden; background: var(--surface); color: var(--primary); border-radius: 50%; }
   .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .info :global(.info-panel) { padding: .75rem 1.125rem; background: var(--container); border-radius: var(--card-shape); min-width: 0; }
-  .info :global(summary) { cursor: pointer; padding: .75rem 0; font-weight: 600; }
+  summary { cursor: pointer; padding: .5rem 0; font-weight: 600; }
   h2 { margin: .3rem 0 .75rem; font-size: 1.25rem; }
-  .info :global(h3) { font-size: 1rem; margin: 1rem 0 0; border-top: 1px solid var(--outline); padding-top: .875rem; }
-  .links a { display: inline-flex; align-items: center; min-height: 48px; padding-inline: .9rem; background: var(--surface); border-radius: 2rem; }
+  h3 { font-size: 1rem; margin: 1rem 0 0; border-top: 1px solid var(--outline); padding-top: .875rem; }
 </style>
