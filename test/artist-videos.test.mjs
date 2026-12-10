@@ -10,6 +10,71 @@ function response(offset) {
   return Response.json({ data: { artist: { name: 'Artist', videos: { itemsCount: count, items } } } });
 }
 
+test('artist metadata and channel share the first request, and pagination retains the channel', async t => {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (_, { body }) => {
+    const { query, variables } = JSON.parse(body);
+    requests.push(variables);
+    assert.match(query, /artist\(id: \$id\)/);
+    assert.match(query, /youtubeChannel\(name: \$channelName\) @include\(if: \$includeChannel\)/);
+    assert.equal(variables.channelName, 'theweekndVEVO');
+    const result = await response(variables.offset).json();
+    if (variables.includeChannel) result.data.youtubeChannel = { id: 'verified-channel' };
+    return Response.json(result);
+  });
+  const pages = createArtistVideos('the-weeknd', true, new AbortController().signal);
+  await pages.load();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].includeChannel, true);
+  assert.equal(get(pages).firstPage.artist.youtubeChannelId, 'verified-channel');
+  await pages.load();
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].includeChannel, false);
+  assert.equal(get(pages).firstPage.artist.youtubeChannelId, 'verified-channel');
+});
+
+test('optional channel errors preserve artist data, while artist errors still allow retry', async t => {
+  let errorPath = ['youtubeChannel'];
+  t.mock.method(globalThis, 'fetch', async () => {
+    const result = await response(0).json();
+    result.data.youtubeChannel = null;
+    return Response.json({ ...result, errors: [{ message: 'Unavailable', path: errorPath }] });
+  });
+  const pages = createArtistVideos('artist', true, new AbortController().signal);
+  await pages.load();
+  assert.equal(get(pages).error, '');
+  assert.equal(get(pages).videos.length, pageSize);
+  assert.equal(get(pages).firstPage.artist.youtubeChannelId, null);
+
+  errorPath = ['artist', 'videos'];
+  const failed = createArtistVideos('artist', true, new AbortController().signal);
+  await failed.load();
+  assert.equal(get(failed).error, 'Unavailable');
+  assert.equal(get(failed).firstPage, undefined);
+  errorPath = ['youtubeChannel'];
+  await failed.load();
+  assert.equal(get(failed).error, '');
+  assert.equal(get(failed).videos.length, pageSize);
+});
+
+test('leaving an artist discards late initial metadata and channel information', async t => {
+  const pending = Promise.withResolvers();
+  const controller = new AbortController();
+  t.mock.method(globalThis, 'fetch', (_, { signal }) => {
+    assert.equal(signal, controller.signal);
+    return pending.promise;
+  });
+  const pages = createArtistVideos('artist', true, controller.signal);
+  const load = pages.load();
+  controller.abort();
+  const result = await response(0).json();
+  result.data.youtubeChannel = { id: 'old-channel' };
+  pending.resolve(Response.json(result));
+  await load;
+  assert.equal(get(pages).firstPage, undefined);
+  assert.deepEqual(get(pages).videos, []);
+});
+
 test('artist sorting shares scroll requests, bounds parallel loads and retries only failed pages', async t => {
   const requests = [];
   const pending = new Map();

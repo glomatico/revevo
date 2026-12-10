@@ -1,15 +1,16 @@
 <script lang="ts">
-  import { getAbortSignal, onDestroy } from 'svelte';
+  import { onDestroy } from 'svelte';
   import { goto } from '$app/navigation';
   import { mdiPlay, mdiYoutube } from '@mdi/js';
   import { Button } from 'm3-svelte';
-  import { getArtistMixStart, getArtistYoutubeChannel } from './api/vevo';
+  import { getArtistMixStart } from './api/vevo';
   import { videoHref } from './playback';
   import Icon from './Icon.svelte';
   import ShareButton from './ShareButton.svelte';
 
-  let { artistId, title, explicit }: { artistId: string; title: string; explicit: boolean } = $props();
-  const youtubeChannel = $derived(getArtistYoutubeChannel(title, getAbortSignal()));
+  let { artistId, title, explicit, youtubeChannelId }: {
+    artistId: string; title: string; explicit: boolean; youtubeChannelId: string | null;
+  } = $props();
   const controller = new AbortController();
   onDestroy(() => controller.abort());
   let loading = $state(false);
@@ -40,19 +41,19 @@
     <Icon path={mdiPlay} /> {loading ? 'Loading mix…' : 'Play mix'}
   </Button>
   <ShareButton {title} kind="artist" />
-  {#await youtubeChannel then channelId}
-    {#if channelId}
-      <Button variant="outlined" iconType="left" href={`https://www.youtube.com/channel/${encodeURIComponent(channelId)}`}
-        target="_blank" rel="noreferrer" aria-label={`${title} on YouTube (opens in a new tab)`}>
-        <Icon path={mdiYoutube} /> YouTube
-      </Button>
-    {/if}
-  {:catch}
-    <!-- A missing or unreachable channel must not interrupt the artist page. -->
-  {/await}
+  {#if youtubeChannelId}
+    <Button variant="outlined" iconType="left" href={`https://www.youtube.com/channel/${encodeURIComponent(youtubeChannelId)}`}
+      target="_blank" rel="noreferrer" aria-label={`${title} on YouTube (opens in a new tab)`}>
+      <Icon path={mdiYoutube} /> YouTube
+    </Button>
+  {/if}
 </div>
 {#if message}<p role="status">{message}</p>{/if}
 
 <style>
-  .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  p { margin: .5rem 0 0; }
+  @media (max-width: 40rem) {
+    .actions > :global(button), .actions > :global(a) { flex: 1 1 auto; min-height: 44px; }
+  }
 </style>

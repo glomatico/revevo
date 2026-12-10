@@ -82,7 +82,7 @@ const playlistCardFields = 'id title thumbnail type';
 const playlistFields = `${playlistCardFields} description itemsCount`;
 const itemFields = `video { ${cardFields} } container { ${playlistCardFields} }`;
 
-async function request<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> {
+async function request<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal, optionalField?: string): Promise<T> {
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${browserToken}` },
@@ -90,8 +90,9 @@ async function request<T>(query: string, variables: Record<string, unknown>, sig
     signal
   });
   if (!response.ok) throw new Error(`Vevo returned HTTP ${response.status}.`);
-  const { data, errors }: { data?: T; errors?: { message: string }[] } = await response.json();
-  if (errors?.length) throw new Error(errors.map(({ message }) => message).join('; '));
+  const { data, errors }: { data?: T; errors?: { message: string; path?: (string | number)[] }[] } = await response.json();
+  const failures = errors?.filter(error => !optionalField || error.path?.[0] !== optionalField);
+  if (failures?.length) throw new Error(failures.map(({ message }) => message).join('; '));
   if (!data) throw new Error('Vevo returned no data.');
   return data;
 }
@@ -212,29 +213,27 @@ export async function searchPlaylists(query: string, offset: number, explicit: b
 }
 
 export async function getArtistPage(id: string, offset: number, explicit: boolean, signal: AbortSignal) {
-  const { artist } = await request<{ artist: ArtistResult | null }>(
-    `query Artist($id: String!, $offset: Int, $explicit: Boolean) {
+  // Build the channel-name candidate from the route slug so both fields can share a request.
+  const channelName = `${id.replace(/[^\p{L}\p{N}]/gu, '')}VEVO`;
+  const { artist, youtubeChannel } = await request<{
+    artist: ArtistResult | null; youtubeChannel?: { id: string | null } | null;
+  }>(
+    `query Artist($id: String!, $offset: Int, $explicit: Boolean, $channelName: String!, $includeChannel: Boolean!) {
       artist(id: $id) {
         id name thumbnail viewCounts { total }
         videos(offset: $offset, limit: ${pageSize}, explicit: $explicit) { itemsCount items { ${cardFields} viewCounts { total } } }
       }
-    }`, { id, offset, explicit }, signal
+      youtubeChannel(name: $channelName) @include(if: $includeChannel) { id }
+    }`, { id, offset, explicit, channelName, includeChannel: offset === 0 }, signal, 'youtubeChannel'
   );
   const videos = artist?.videos.items ?? [];
   return {
-    artist: artist?.name ? { name: artist.name, thumbnail: artist.thumbnail, views: artist.viewCounts?.total, count: artist.videos.itemsCount } : null,
+    artist: artist?.name ? {
+      name: artist.name, thumbnail: artist.thumbnail, views: artist.viewCounts?.total,
+      count: artist.videos.itemsCount, youtubeChannelId: youtubeChannel?.id ?? null
+    } : null,
     videos, nextOffset: nextOffset(offset, videos.length, artist?.videos.itemsCount)
   };
-}
-
-export async function getArtistYoutubeChannel(name: string, signal: AbortSignal) {
-  // The lookup takes a channel name, not a Vevo artist ID.
-  const channelName = `${name.replace(/[^\p{L}\p{N}]/gu, '')}VEVO`;
-  const { youtubeChannel } = await request<{ youtubeChannel: { id: string | null } | null }>(
-    `query ArtistYoutubeChannel($name: String!) { youtubeChannel(name: $name) { id } }`,
-    { name: channelName }, signal
-  );
-  return youtubeChannel?.id;
 }
 
 export async function getArtistMixStart(artistId: string, explicit: boolean, signal: AbortSignal) {

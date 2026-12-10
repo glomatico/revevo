@@ -25,12 +25,18 @@
 <svelte:head><title>{artist?.name ?? 'Artist'} · Revevo</title></svelte:head>
 {#if artist}
   <header>
-    <ArtistPortrait thumbnail={artist.thumbnail} />
-    <div>
+    <div class="portrait"><ArtistPortrait thumbnail={artist.thumbnail} /></div>
+    <div class="identity">
       <h1>{artist.name}</h1>
-      <p>{artist.count.toLocaleString()} {artist.count === 1 ? 'video' : 'videos'}{artist.views == null ? '' : ` · ${artist.views.toLocaleString()} views`}</p>
+      <p>
+        <span>{artist.count.toLocaleString()} {artist.count === 1 ? 'video' : 'videos'}</span>
+        {#if artist.views != null}<span>{artist.views.toLocaleString()} views</span>{/if}
+      </p>
+    </div>
+    <div class="artist-actions">
       {#key pages}
-        <ArtistActions artistId={page.params.id!} title={artist.name} explicit={includeExplicit} />
+        <ArtistActions artistId={page.params.id!} title={artist.name} explicit={includeExplicit}
+          youtubeChannelId={artist.youtubeChannelId} />
       {/key}
     </div>
   </header>
@@ -46,8 +52,15 @@
 <PageTail {pages} loadingLabel="Loading artist videos" errorLabel="Couldn’t load artist videos" />
 
 <style>
-  header { display: flex; align-items: center; gap: 1.25rem; --portrait-size: clamp(5rem, 14vw, 8rem); }
-  h1, p { margin: .25rem 0; overflow-wrap: anywhere; }
-  p { color: var(--muted); }
+  header { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "portrait identity" "portrait actions"; align-items: center; gap: .75rem 1.25rem; --portrait-size: clamp(5rem, 14vw, 8rem); }
+  .portrait { grid-area: portrait; }
+  .identity { grid-area: identity; min-width: 0; }
+  .artist-actions { grid-area: actions; min-width: 0; }
+  h1, p { margin: 0; overflow-wrap: anywhere; }
+  p { display: flex; flex-wrap: wrap; gap: .15rem .75rem; margin-top: .35rem; color: var(--muted); }
   .video-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+  @media (max-width: 40rem) {
+    header { grid-template-areas: "portrait identity" "actions actions"; column-gap: 1rem; --portrait-size: clamp(4.5rem, 20vw, 5.5rem); }
+    h1 { font-size: clamp(1.5rem, 6vw, 2rem); }
+  }
 </style>
