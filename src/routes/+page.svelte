@@ -18,7 +18,7 @@
 
 <svelte:head><title>Discover · Revevo</title></svelte:head>
 {#await popular}
-  <LoadingSpinner label="Loading popular videos" />
+  <div class="popular-loading"><LoadingSpinner label="Loading popular videos" /></div>
 {:then result}
   {#if result.playlist?.items.length}
     <HomeShelf playlist={result.playlist} twoRows />
@@ -31,3 +31,7 @@
 {/each}
 <PageTail {pages} loadingLabel="Loading featured sections" errorLabel="Couldn’t load featured sections" />
 {#if $pages.complete && !$pages.items.length}<p>No featured sections available.</p>{/if}
+
+<style>
+  .popular-loading { display: grid; place-items: center; min-height: 6rem; }
+</style>

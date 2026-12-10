@@ -60,7 +60,9 @@
   p { display: flex; flex-wrap: wrap; gap: .15rem .75rem; margin-top: .35rem; color: var(--muted); }
   .video-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
   @media (max-width: 40rem) {
-    header { grid-template-areas: "portrait identity" "actions actions"; column-gap: 1rem; --portrait-size: clamp(4.5rem, 20vw, 5.5rem); }
+    header { grid-template-columns: minmax(0, 1fr); grid-template-areas: "portrait" "identity" "actions"; row-gap: 1rem; text-align: center; --portrait-size: min(11.25rem, 60vw); }
+    .portrait { justify-self: center; }
     h1 { font-size: clamp(1.5rem, 6vw, 2rem); }
+    p { justify-content: center; }
   }
 </style>
