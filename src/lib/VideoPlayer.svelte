@@ -127,12 +127,12 @@
 <style>
   media-player {
     display: flex; width: 100%; max-height: var(--watch-player-max-height, none); aspect-ratio: 16 / 9; overflow: hidden;
-    border-radius: var(--watch-player-radius, var(--card-shape)); background: #080809;
+    border-radius: var(--watch-player-radius, var(--card-shape)); background: #000;
     --media-cue-font-size: clamp(.75rem, min(var(--media-width, 0px) * .025, var(--media-height, 0px) * .045), 2rem);
   }
   media-player:global([data-fullscreen]) { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; }
   media-provider { height: 100%; min-height: 0; }
-  media-provider :global(video) { height: 100%; object-fit: contain; }
+  media-provider :global(video) { height: 100%; object-fit: contain; background: #000; }
   .buffering { display: none; position: absolute; inset: 0; place-items: center; pointer-events: none; z-index: 1; }
   media-player:not(:global([data-can-play])) .buffering, media-player:global([data-buffering]) .buffering { display: grid; }
   .vds-captions { bottom: .5rem; }
