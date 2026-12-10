@@ -204,6 +204,7 @@
   media-fullscreen-button:global([data-active]) .off, media-fullscreen-button:not(:global([data-active])) .on,
   .remote .control:global([data-active]) .off, .remote .control:not(:global([data-active])) .on { display: none; }
   @media (max-width: 42rem) {
+    .volume { display: none; }
     .control { width: 44px; height: 44px; }
     .row { gap: .2rem .5rem; }
     .group { gap: .15rem; }
