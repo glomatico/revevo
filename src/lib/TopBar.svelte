@@ -6,6 +6,7 @@
   import { mdiArrowLeft, mdiMagnify } from '@mdi/js';
   import Icon from './Icon.svelte';
   import SettingsPanel from './SettingsPanel.svelte';
+  import DownloadPanel from './DownloadPanel.svelte';
   import { searchTab } from './search';
   import { Button, TextFieldOutlined } from 'm3-svelte';
 
@@ -63,6 +64,7 @@
         {#if compact.current}
           <Button variant="text" iconType="full" aria-label="Open search" onclick={openSearch}><Icon path={mdiMagnify} /></Button>
         {/if}
+        <DownloadPanel />
         <SettingsPanel />
       </div>
     {/if}

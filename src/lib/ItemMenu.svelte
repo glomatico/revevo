@@ -2,7 +2,7 @@
   import { page } from '$app/state';
   import { Button, Menu, MenuItem } from 'm3-svelte';
   import { mdiDotsVertical, mdiDownloadOutline, mdiShareVariantOutline } from '@mdi/js';
-  import DownloadDialog from './DownloadDialog.svelte';
+  import { downloads } from './download-queue';
   import Icon from './Icon.svelte';
   import ShareDialog, { type ShareKind } from './ShareDialog.svelte';
 
@@ -12,7 +12,6 @@
   const id = $props.id();
   let popover: HTMLDivElement;
   let shareOpen = $state(false);
-  let downloadOpen = $state(false);
 </script>
 
 <div class="trigger" class:inline>
@@ -27,14 +26,13 @@
       <Icon path={mdiShareVariantOutline} /> Share
     </MenuItem>
     {#if mp4}
-      <MenuItem onclick={() => { popover.hidePopover(); downloadOpen = true; }}>
+      <MenuItem onclick={() => { popover.hidePopover(); if (mp4) downloads.add(mp4, title); }}>
         <Icon path={mdiDownloadOutline} /> Download
       </MenuItem>
     {/if}
   </Menu>
 </div>
 {#if shareOpen}<ShareDialog {kind} {title} url={new URL(href, page.url.href).href} bind:open={shareOpen} />{/if}
-{#if downloadOpen && mp4}<DownloadDialog {title} url={mp4} bind:open={downloadOpen} />{/if}
 
 <style>
   .trigger { position: absolute; z-index: 2; inset-block-start: .25rem; inset-inline-end: .25rem; }
