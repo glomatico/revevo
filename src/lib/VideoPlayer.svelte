@@ -21,7 +21,7 @@
     video: Video; canAdvance: boolean; playRequested: boolean; onnext: () => void; theater: boolean; ontoggleTheater?: () => void;
     embedded?: boolean;
   } = $props();
-  let playbackMethod = $derived(embedded ? 'mp4' : $preferences.playbackMethod);
+  let playbackMethod = $derived(embedded ? 'hls' : $preferences.playbackMethod);
   let artist = $derived([...new Set(video.artists.flatMap(({ artist }) => artist?.name ? [artist.name] : []))].join(', '));
   let artwork = $derived(webLink(video.thumbnail) ? [{ src: video.thumbnail }] : []);
   let sources = $derived(streamUrls(video, playbackMethod));
