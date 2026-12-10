@@ -8,6 +8,8 @@
   import { videoHref } from '#lib/playback.ts';
   import VideoCards from '#lib/VideoCards.svelte';
   import VideoPlayer from '#lib/VideoPlayer.svelte';
+  import VideoDetails from '#lib/VideoDetails.svelte';
+  import LoadingSpinner from '#lib/LoadingSpinner.svelte';
 
   const includeExplicit = $derived(!$preferences.hideExplicit);
   const queue = $derived(createPlayQueue(includeExplicit));
@@ -35,12 +37,13 @@
 <div class="watch">
   <section aria-label="Video">
     {#await details}
-      <p role="status">Loading video…</p>
+      <div class="loading player-placeholder"><LoadingSpinner label="Loading video" /></div>
     {:then video}
       {#if video && !(video.explicit && $preferences.hideExplicit)}
-        <h1>{video.title}</h1>
-        {#key video.id}<VideoPlayer {video} {canAdvance} onnext={advance} />{/key}
-        <p class="supporting">{video.artists.map(({ artist }) => artist?.name).filter(Boolean).join(', ')}</p>
+        {#key video.id}
+          <VideoPlayer {video} {canAdvance} onnext={advance} />
+          <VideoDetails {video} />
+        {/key}
       {:else}
         <h1>Video unavailable</h1>
       {/if}
@@ -49,11 +52,12 @@
     {/await}
   </section>
   <aside aria-label="Play queue">
+    <p class="eyebrow">Up text</p>
     <h2>{$pages.title || 'Play queue'}</h2>
     <VideoCards videos={$pages.videos} {playlist} current={id} />
     {#if $pages.error}<p role="alert">Couldn’t load queue: {$pages.error}</p>{/if}
     {#if $pages.loading}
-      <p role="status">Loading queue…</p>
+      <div class="loading"><LoadingSpinner label="Loading queue" /></div>
     {:else if !$pages.complete}
       <button onclick={() => pages.load()}>{$pages.error ? 'Retry' : 'Load more'}</button>
     {:else if !$pages.videos.length}
@@ -64,5 +68,9 @@
 
 <style>
   .watch { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(16rem, 1fr); gap: 2rem; }
+  .eyebrow { margin: 0; font-size: .8125rem; font-weight: 600; letter-spacing: .04em; color: var(--primary); }
+  aside h2 { margin: .2rem 0 1rem; }
+  .loading { display: grid; place-items: center; min-height: 64px; }
+  .player-placeholder { aspect-ratio: 16 / 9; background: var(--container); border-radius: var(--card-shape); }
   @media (max-width: 52rem) { .watch { grid-template-columns: minmax(0, 1fr); } }
 </style>

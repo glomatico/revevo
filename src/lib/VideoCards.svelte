@@ -9,7 +9,10 @@
     <li>
       <a href={videoHref(video.id, playlist)} aria-current={video.id === current ? 'page' : undefined}>
         {#if video.thumbnail}<img src={video.thumbnail} loading="lazy" alt="" />{/if}
-        <span><strong>{video.title}</strong><small>{video.artists.map(({ artist }) => artist?.name).filter(Boolean).join(', ')}</small></span>
+        <span>
+          {#if video.id === current}<small class="now-playing">Now playing</small>{/if}
+          <strong>{video.title}</strong><small>{video.artists.map(({ artist }) => artist?.name).filter(Boolean).join(', ')}</small>
+        </span>
       </a>
     </li>
   {/each}
@@ -22,6 +25,7 @@
   img { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
   span { padding: .85rem 1rem; }
   small { display: block; color: var(--muted); }
+  .now-playing { color: var(--primary); font-weight: 600; }
   .queue { display: flex; flex-direction: column; gap: .5rem; }
   .queue a { flex-direction: row; align-items: center; }
   .queue img { width: 6rem; margin-left: .5rem; border-radius: .5rem; }

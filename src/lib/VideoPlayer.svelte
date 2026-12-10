@@ -9,6 +9,7 @@
   import { streamUrls } from './playback';
   import type { Video } from './api/vevo';
   import { preferences } from './preferences';
+  import LoadingSpinner from './LoadingSpinner.svelte';
 
   let { video, canAdvance, onnext }: {
     video: Video; canAdvance: boolean; onnext: () => void;
@@ -47,6 +48,7 @@
       onerror={() => { if (source) source = sources[sources.indexOf(source) + 1]; }}
       onended={() => { if (canAdvance && !$preferences.disableAutoplay) onnext(); }}>
       <media-provider>
+        <span class="buffering"><LoadingSpinner label="Buffering video" /></span>
         {#if video.captions?.vtt?.url}
           <track kind="captions" src={video.captions.vtt.url} srclang="en" label="English" default={enableCaptions} />
         {/if}
@@ -76,7 +78,7 @@
     </media-player>
   {/key}
 {:else}
-  <p role="alert">No playable stream is available.</p>
+  <p role="alert">{video.unavailable ? 'Vevo marks this video as unavailable.' : 'No playable stream is available.'}</p>
 {/if}
 
 <style>
@@ -86,6 +88,8 @@
     --media-cue-font-size: clamp(.9rem, 2.5vw, 2rem);
   }
   media-provider { aspect-ratio: 16/9; flex: 1; min-height: 0; }
+  .buffering { display: none; position: absolute; inset: 0; place-items: center; pointer-events: none; z-index: 1; }
+  media-player:global([data-buffering]) .buffering { display: grid; }
   .vds-captions { bottom: 6rem; }
   .controls { width: 100%; padding: 0 .75rem .65rem; background: var(--container); color: var(--on-surface); cursor: auto; }
   .row { display: flex; gap: .25rem; align-items: center; }
