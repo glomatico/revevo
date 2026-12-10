@@ -13,12 +13,6 @@
   let checking = $state(false);
   let failed = $state(false);
   let controller: AbortController | undefined;
-  const country = $derived.by(() => {
-    const code = availability?.country;
-    if (!code) return 'your location';
-    try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code; }
-    catch { return code; }
-  });
 
   async function check() {
     controller?.abort();
@@ -52,7 +46,7 @@
         <div class="message" role="alert">
           <div class="symbol" aria-hidden="true"><Icon path={mdiEarth} /></div>
           <h1 id="availability-title">Vevo isn’t available in your country</h1>
-          <p>Vevo returned an empty catalog for {country}. <span class="guidance">Try again if you’ve changed networks.</span></p>
+          <p>Vevo returned an empty catalog for your location. <span class="guidance">Try again if you’ve changed networks.</span></p>
         </div>
         <Button iconType="left" disabled={checking} onclick={check}>
           <Icon path={mdiRefresh} /> {checking ? 'Checking…' : 'Try again'}

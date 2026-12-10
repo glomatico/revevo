@@ -53,7 +53,6 @@ export interface VideoPage {
 
 export interface VevoAvailability {
   status: 'available' | 'restricted' | 'unknown';
-  country: string | null;
 }
 
 interface Collection {
@@ -107,31 +106,18 @@ async function request<T>(query: string, variables: Record<string, unknown>, sig
 }
 
 export async function getVevoAvailability(signal: AbortSignal): Promise<VevoAvailability> {
-  // Unsupported regions can return HTTP 200 with empty catalogs and a placeholder video.
-  // Probe unfiltered content independently of the current search, route, and saved preferences.
-  const { me, home, catalog, reference } = await request<{
-    me?: { country?: string } | null;
-    home?: { itemsCount?: number } | null;
-    catalog?: { itemsCount?: number; items?: { id: string }[] } | null;
-    reference?: { unavailable?: boolean } | null;
+  // Unsupported regions can return HTTP 200 with an empty catalog.
+  // Check its count independently of the current search, route, and saved preferences.
+  const { catalog } = await request<{
+    catalog?: { itemsCount?: number } | null;
   }>(
-    `query Availability($referenceId: String!) {
-      me { country }
-      home { itemsCount }
-      catalog: videoSearch(query: "", offset: 0, limit: 1, explicit: true) { itemsCount items { id } }
-      reference: video(id: $referenceId) { unavailable }
-    }`, { referenceId: 'GB1101300280' }, signal
+    `query Availability {
+      catalog: videoSearch(query: "", offset: 0, limit: 1, explicit: true) { itemsCount }
+    }`, {}, signal
   );
-  const code = typeof me?.country === 'string' ? me.country.trim().toUpperCase() : '';
-  const country = /^[A-Z]{2}$/.test(code) && !['XX', 'ZZ'].includes(code) ? code : null;
-  if ((home?.itemsCount ?? 0) > 0 || (catalog?.itemsCount ?? 0) > 0 || reference?.unavailable === false) {
-    return { status: 'available', country };
-  }
-  if (country && home?.itemsCount === 0 && catalog?.itemsCount === 0
-    && Array.isArray(catalog.items) && catalog.items.length === 0 && reference?.unavailable === true) {
-    return { status: 'restricted', country };
-  }
-  return { status: 'unknown', country };
+  const count = catalog?.itemsCount;
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) return { status: 'unknown' };
+  return { status: count === 0 ? 'restricted' : 'available' };
 }
 
 function visiblePlaylist(playlist: Playlist | null, explicit: boolean) {

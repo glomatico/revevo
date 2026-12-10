@@ -2,14 +2,17 @@
 
 Vevo can return HTTP 200 in an unsupported region while providing empty homepage and search results. HTTP status alone is therefore insufficient to detect availability.
 
-Revevo runs one small, direct browser-side GraphQL probe when the app layout mounts. It requests:
+Revevo runs one direct browser-side GraphQL check when the app layout mounts. It requests only the unfiltered popular catalog count:
 
-- Vevo's detected country (`me.country`).
-- The homepage section count.
-- The unfiltered popular catalog count and at most one video ID.
-- The `unavailable` flag of a known reference video (`GB1101300280`).
+```graphql
+query Availability {
+  catalog: videoSearch(query: "", offset: 0, limit: 1, explicit: true) {
+    itemsCount
+  }
+}
+```
 
-The country notice appears only when both catalog counts are zero, the popular result contains no videos, the reference video is unavailable, and Vevo supplies a country code. This is an inference from Vevo's combined responses, not an official supported-country flag. An empty search or an unavailable video alone never triggers it.
+A zero count shows the country notice; a positive count makes the app available. This infers a regional restriction from the empty catalog rather than an official supported-country flag. The check is independent of the user's search term and explicit-content preference. It does not request the country, homepage, video records, or a reference video.
 
 The check does not override the country, use a country allowlist, request device location, or send visitors through a proxy. Network failures, HTTP errors, incomplete responses, and a ten-second timeout are inconclusive and leave the normal page visible. An obsolete request cannot replace a newer result.
 

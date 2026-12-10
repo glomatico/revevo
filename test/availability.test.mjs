@@ -2,14 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getVevoAvailability, getHomePage, getVideo, searchVideos } from '../src/lib/api/vevo.ts';
 
-const restricted = () => ({
-  me: { country: 'SG' },
-  home: { itemsCount: 0 },
-  catalog: { itemsCount: 0, items: [] },
-  reference: { unavailable: true }
-});
+const restricted = () => ({ catalog: { itemsCount: 0 } });
 
-test('regional empty responses are detected with a small, unfiltered browser-side probe', async t => {
+test('a single unfiltered catalog count detects a regional empty response', async t => {
   const controller = new AbortController();
   let requests = 0;
   t.mock.method(globalThis, 'fetch', async (url, { body, headers, signal }) => {
@@ -17,21 +12,19 @@ test('regional empty responses are detected with a small, unfiltered browser-sid
     assert.equal(url, 'https://api.vevo.com/graphql');
     assert.equal(signal, controller.signal);
     assert.equal(headers['country-code'], undefined);
-    const { query, variables } = JSON.parse(body);
-    assert.match(query, /me \{ country \}/);
+    const { query } = JSON.parse(body);
     assert.match(query, /videoSearch\(query: "", offset: 0, limit: 1, explicit: true\)/);
-    assert.equal(variables.referenceId, 'GB1101300280');
+    assert.doesNotMatch(query, /\b(me|home|video|reference|items)\s*[({]/);
     return Response.json({ data: restricted() });
   });
-  assert.deepEqual(await getVevoAvailability(controller.signal), { status: 'restricted', country: 'SG' });
+  assert.deepEqual(await getVevoAvailability(controller.signal), { status: 'restricted' });
   assert.equal(requests, 1);
 });
 
-test('an empty homepage, empty popular list, or removed reference video alone cannot block a country', async t => {
+test('any positive catalog count makes the app available', async t => {
   const examples = [
-    { ...restricted(), home: { itemsCount: 27 } },
-    { ...restricted(), catalog: { itemsCount: 576, items: [{ id: 'available' }] } },
-    { ...restricted(), reference: { unavailable: false } }
+    { catalog: { itemsCount: 1 } },
+    { catalog: { itemsCount: 576 } }
   ];
   let data;
   t.mock.method(globalThis, 'fetch', async () => Response.json({ data }));
@@ -40,16 +33,12 @@ test('an empty homepage, empty popular list, or removed reference video alone ca
   }
 });
 
-test('missing, inconsistent, or unknown-country data stays inconclusive', async t => {
+test('missing or invalid catalog counts stay inconclusive', async t => {
   const examples = [
     {},
-    { ...restricted(), me: null },
-    { ...restricted(), me: { country: 'ZZ' } },
-    { ...restricted(), me: { country: 'unknown' } },
-    { ...restricted(), home: null },
-    { ...restricted(), catalog: { itemsCount: 0 } },
-    { ...restricted(), catalog: { itemsCount: 0, items: [{ id: 'available' }] } },
-    { ...restricted(), reference: null }
+    { catalog: null },
+    { catalog: {} },
+    ...[null, '0', false, -1, 0.5].map(itemsCount => ({ catalog: { itemsCount } }))
   ];
   let data;
   t.mock.method(globalThis, 'fetch', async () => Response.json({ data }));
@@ -77,8 +66,8 @@ test('availability can recover after a network change without a persistent count
   let data = restricted();
   t.mock.method(globalThis, 'fetch', async () => Response.json({ data }));
   assert.equal((await getVevoAvailability(new AbortController().signal)).status, 'restricted');
-  data = { ...restricted(), me: { country: 'BR' }, home: { itemsCount: 27 } };
-  assert.deepEqual(await getVevoAvailability(new AbortController().signal), { status: 'available', country: 'BR' });
+  data = { catalog: { itemsCount: 576 } };
+  assert.deepEqual(await getVevoAvailability(new AbortController().signal), { status: 'available' });
 });
 
 test('ordinary empty search results and unavailable videos retain their existing behavior', async t => {
