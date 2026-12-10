@@ -14,8 +14,8 @@
   import LoadingSpinner from './LoadingSpinner.svelte';
   import PlayerOptions from './PlayerOptions.svelte';
 
-  let { video, canAdvance, onnext, theater, ontoggleTheater }: {
-    video: Video; canAdvance: boolean; onnext: () => void; theater: boolean; ontoggleTheater?: () => void;
+  let { video, canAdvance, playRequested, onnext, theater, ontoggleTheater }: {
+    video: Video; canAdvance: boolean; playRequested: boolean; onnext: () => void; theater: boolean; ontoggleTheater?: () => void;
   } = $props();
   let playbackMethod = $derived($preferences.playbackMethod);
   let sources = $derived(streamUrls(video, playbackMethod));
@@ -77,7 +77,7 @@
 {#if source}
   {#key source}
     <media-player bind:this={player} title={video.title} src={playerSource} view-type="video" playsinline crossorigin="anonymous"
-      autoplay={!$preferences.disableAutoplay} onprovider-change={configureProvider}
+      autoplay={playRequested || !$preferences.disableAutoplay} onprovider-change={configureProvider}
       storage={playerStorage} {volume} {muted} onvolume-change={rememberVolume}
       onmedia-text-track-change-request={rememberCaptions}
       onerror={() => { if (source) source = sources[sources.indexOf(source) + 1]; }}

@@ -2,6 +2,7 @@
   import { mdiPlaylistMusic } from '@mdi/js';
   import { Card } from 'm3-svelte';
   import type { PlaylistCard } from './api/vevo';
+  import { collectionHref } from './collection';
   import Icon from './Icon.svelte';
 
   let { playlists }: { playlists: PlaylistCard[] } = $props();
@@ -11,7 +12,7 @@
   {#each playlists as playlist (playlist)}
     <li>
       <Card variant="filled" style="padding: 0; height: 100%">
-        <a href={`/playlist/${encodeURIComponent(playlist.id)}`} title={playlist.title}>
+        <a href={collectionHref(playlist)} title={playlist.title}>
           <span class="art">
             <Icon path={mdiPlaylistMusic} />
             {#if playlist.thumbnail}<img src={playlist.thumbnail} alt="" loading="lazy" onerror={event => event.currentTarget.setAttribute('hidden', '')} />{/if}

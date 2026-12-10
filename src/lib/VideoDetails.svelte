@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { mdiAccountMusicOutline, mdiChevronDown } from '@mdi/js';
+  import { mdiAccountMusicOutline, mdiChevronDown, mdiDownloadOutline } from '@mdi/js';
   import { Button, Card } from 'm3-svelte';
   import type { Video } from './api/vevo';
   import Icon from './Icon.svelte';
   import VideoFacts from './VideoFacts.svelte';
-  import WatchActions from './WatchActions.svelte';
+  import ShareButton from './ShareButton.svelte';
   import { dateLabel, durationLabel, webLink, type Fact } from './video-metadata';
 
   let { video }: { video: Video } = $props();
@@ -49,7 +49,10 @@
     </ul>
   {/if}
 
-  <WatchActions title={video.title} />
+  <div class="actions">
+    <ShareButton title={video.title} kind="video" />
+    <Button variant="outlined" iconType="left" disabled><Icon path={mdiDownloadOutline} /> Download (coming soon)</Button>
+  </div>
   <Card variant="filled">
     <section>
       <h2 class="section-label">Video details</h2>
@@ -88,6 +91,7 @@
 
 <style>
   .info { display: grid; gap: .75rem; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
   h1 { margin: 1rem 0 0; font-size: clamp(1.55rem, 3vw, 2.25rem); overflow-wrap: anywhere; }
   ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
   .artists a { display: inline-flex; align-items: center; gap: .65rem; padding: .25rem 1rem .25rem .25rem; color: inherit; text-decoration: none; background: var(--container); border-radius: 2rem; }

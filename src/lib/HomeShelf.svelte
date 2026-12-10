@@ -2,12 +2,13 @@
   import { mdiChevronLeft, mdiChevronRight } from '@mdi/js';
   import { Button } from 'm3-svelte';
   import type { Playlist } from './api/vevo';
+  import { collectionHref } from './collection';
   import CollectionCards from './CollectionCards.svelte';
   import Icon from './Icon.svelte';
 
   let { playlist }: { playlist: Playlist } = $props();
   const title = $derived(playlist.title);
-  const href = $derived(`/playlist/${encodeURIComponent(playlist.id)}`);
+  const href = $derived(collectionHref(playlist));
   let rail: HTMLDivElement;
   let previous = $state(false);
   let next = $state(false);

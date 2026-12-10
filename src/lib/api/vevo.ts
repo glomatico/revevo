@@ -55,6 +55,7 @@ export interface PlaylistCard {
   id: string;
   title: string;
   thumbnail: string | null;
+  type: string;
 }
 
 export interface PlaylistItem {
@@ -63,7 +64,6 @@ export interface PlaylistItem {
 }
 
 export interface Playlist extends PlaylistCard {
-  type: string;
   description: string | null;
   itemsCount: number;
   items: PlaylistItem[];
@@ -76,8 +76,9 @@ interface ArtistResult extends ArtistRef {
 }
 
 const cardFields = 'id title thumbnail explicit created duration artists { artist { id name } }';
-const playlistFields = 'id title thumbnail type description itemsCount';
-const itemFields = `video { ${cardFields} } container { id title thumbnail }`;
+const playlistCardFields = 'id title thumbnail type';
+const playlistFields = `${playlistCardFields} description itemsCount`;
+const itemFields = `video { ${cardFields} } container { ${playlistCardFields} }`;
 
 async function request<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> {
   const response = await fetch(endpoint, {
@@ -197,7 +198,7 @@ export async function searchPlaylists(query: string, offset: number, explicit: b
   const { playlistSearch } = await request<{ playlistSearch: { items: PlaylistCard[]; itemsCount: number } }>(
     `query SearchPlaylists($query: String!, $offset: Int, $explicit: Boolean) {
       playlistSearch(query: $query, offset: $offset, limit: ${pageSize}, explicit: $explicit) {
-        itemsCount items { id title thumbnail }
+        itemsCount items { ${playlistCardFields} }
       }
     }`, { query, offset, explicit }, signal
   );

@@ -2,7 +2,7 @@
   import { getAbortSignal, onDestroy } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { page } from '$app/state';
-  import { goto } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import { getVideo } from '#lib/api/vevo.ts';
   import { createPlayQueue } from '#lib/play-queue.ts';
   import { preferences } from '#lib/preferences.ts';
@@ -16,6 +16,8 @@
   const includeExplicit = $derived(!$preferences.hideExplicit);
   const queue = $derived(createPlayQueue(includeExplicit));
   let id = $derived(page.params.id!);
+  let requestedVideo = $state<string>();
+  afterNavigate(({ type }) => { requestedVideo = type === 'goto' ? page.state.playVideo : undefined; });
   let playlist = $derived(page.url.searchParams.get('p'));
   let details = $derived(getVideo(id, getAbortSignal()));
   let pages = $derived(queue.open(id, playlist));
@@ -47,7 +49,7 @@
       {#if video && !(video.explicit && $preferences.hideExplicit)}
         {#key video.id}
           <div class="stage">
-            <VideoPlayer {video} {canAdvance} onnext={advance} {theater}
+            <VideoPlayer {video} {canAdvance} playRequested={requestedVideo === video.id} onnext={advance} {theater}
               ontoggleTheater={desktop.current ? () => { desktopTheater = !desktopTheater; } : undefined} />
           </div>
           <div class="metadata"><VideoDetails {video} /></div>
