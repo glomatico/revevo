@@ -21,6 +21,10 @@
     <div class="notice" role="status" aria-atomic="true">{$notice}</div>
   </div>
   <SidePanel title="Downloads" bind:this={panel}>
+    <Button variant="outlined" iconType="left" style="width: 100%" disabled={!$downloads.length} onclick={downloads.clear}>
+      <Icon path={mdiBroom} /> Clear queue
+    </Button>
+    {#if active}<small>Clearing the queue cancels unfinished downloads.</small>{/if}
     {#if $downloads.length}
       <ul>
         {#each $downloads as item (item.id)}
@@ -42,10 +46,6 @@
     {:else}
       <p class="supporting">Your download queue is empty.</p>
     {/if}
-    <Button variant="outlined" iconType="left" disabled={!$downloads.length} onclick={downloads.clear}>
-      <Icon path={mdiBroom} /> Clear queue
-    </Button>
-    {#if active}<small>Clearing the queue cancels unfinished downloads.</small>{/if}
   </SidePanel>
 {/if}
 

@@ -21,7 +21,7 @@
   <LoadingSpinner label="Loading popular videos" />
 {:then result}
   {#if result.playlist?.items.length}
-    <HomeShelf playlist={result.playlist} />
+    <HomeShelf playlist={result.playlist} twoRows />
   {/if}
 {:catch}
   <p class="supporting">Popular videos are unavailable.</p>

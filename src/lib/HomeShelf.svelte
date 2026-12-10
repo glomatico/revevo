@@ -7,7 +7,7 @@
   import Icon from './Icon.svelte';
   import ItemMenu from './ItemMenu.svelte';
 
-  let { playlist }: { playlist: Playlist } = $props();
+  let { playlist, twoRows = false }: { playlist: Playlist; twoRows?: boolean } = $props();
   const title = $derived(playlist.title);
   const href = $derived(collectionHref(playlist));
   let rail: HTMLDivElement;
@@ -40,7 +40,7 @@
       {/if}
     </div>
   </header>
-  <div class="rail" bind:this={rail} {@attach observe}>
+  <div class="rail" class:twoRows bind:this={rail} {@attach observe}>
     <CollectionCards {playlist} items={playlist.items} />
   </div>
 </section>
@@ -57,5 +57,6 @@
   .rail::-webkit-scrollbar { display: none; }
   .rail > :global(ul) { display: flex; gap: 1rem; margin: 0; padding: .5rem .375rem; }
   .rail > :global(ul > li) { flex: 0 0 min(17rem, 78%); scroll-snap-align: start; }
+  .rail.twoRows > :global(ul) { display: grid; grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: min(17rem, 78%); }
   @media (prefers-reduced-motion: no-preference) { .rail { scroll-behavior: smooth; } }
 </style>

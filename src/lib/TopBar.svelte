@@ -72,7 +72,7 @@
 </header>
 
 <style>
-  header { background: var(--container); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--container); }
   nav {
     display: grid; grid-template-columns: 1fr minmax(0, 36rem) 1fr; gap: 1rem; align-items: center;
     max-width: 78rem; min-height: 72px; margin: auto; padding: .5rem clamp(1rem, 4vw, 3rem);
