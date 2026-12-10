@@ -42,6 +42,7 @@ export interface Video extends VideoCard {
 export interface VideoPage {
   videos: VideoCard[];
   title?: string;
+  itemsCount?: number;
   nextOffset: number | null;
 }
 
@@ -227,7 +228,7 @@ export async function getQueue(seed: string, playlist: string | null, offset: nu
   const field = playlist ? 'container(id: $id)' : 'continuousPlay(videoId: $id)';
   const data = await request<{ queue: Collection | null }>(
     `query Queue($id: String!, $offset: Int, $explicit: Boolean) {
-      queue: ${field} { title ${playlist ? 'itemsCount' : ''}
+      queue: ${field} { title itemsCount
         items(offset: $offset, limit: ${pageSize}, explicit: $explicit) { video { ${cardFields} } }
       }
     }`, { id: playlist || seed, offset, explicit }, signal
@@ -235,7 +236,8 @@ export async function getQueue(seed: string, playlist: string | null, offset: nu
   const items = data.queue?.items ?? [];
   return {
     title: data.queue?.title,
+    itemsCount: data.queue?.itemsCount,
     videos: items.flatMap(({ video }) => video ? [video] : []),
-    nextOffset: nextOffset(offset, items.length, data.queue?.itemsCount)
+    nextOffset: nextOffset(offset, items.length, playlist ? data.queue?.itemsCount : undefined)
   };
 }

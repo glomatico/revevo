@@ -22,6 +22,7 @@
   let details = $derived(getVideo(id, getAbortSignal()));
   let pages = $derived(queue.open(id, playlist));
   let position = $derived($pages.videos.findIndex(video => video.id === id));
+  const queueTotal = $derived($pages.complete ? $pages.videos.length : $pages.firstPage?.itemsCount);
   let canAdvance = $derived((position >= 0 && position + 1 < $pages.videos.length) || (!$pages.complete && !$pages.error));
   let active = true;
   const desktop = new MediaQuery('(min-width: 960px)');
@@ -62,9 +63,15 @@
     {/await}
   </section>
   <aside aria-label="Play queue">
-    <p class="eyebrow">Up text</p>
+    <p class="eyebrow">Up next</p>
     {#if $pages.firstPage?.title}
-      <h2>{$pages.firstPage.title}</h2>
+      <h2>
+        {#if playlist}<a href={`/playlist/${encodeURIComponent(playlist)}`}>{$pages.firstPage.title}</a>
+        {:else}{$pages.firstPage.title}{/if}
+      </h2>
+      {#if position >= 0}
+        <p class="queue-position">Video {(position + 1).toLocaleString()}{queueTotal != null ? ` of ${queueTotal.toLocaleString()}` : ''}</p>
+      {/if}
     {:else if $pages.loading}
       <LoadingSpinner label="Loading queue" />
     {/if}
@@ -77,7 +84,9 @@
 <style>
   .watch { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(16rem, 1fr); gap: 2rem; }
   .eyebrow { margin: 0; font-size: .8125rem; font-weight: 600; letter-spacing: .04em; color: var(--primary); }
-  aside h2 { margin: .2rem 0 1rem; }
+  aside h2 { margin: .2rem 0; }
+  aside h2 a { color: inherit; }
+  .queue-position { margin: 0 0 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .player-placeholder {
     display: grid; place-items: center; width: 100%; max-height: var(--watch-player-max-height, none);
     aspect-ratio: 16 / 9; background: #080809; border-radius: var(--watch-player-radius, var(--card-shape));

@@ -56,6 +56,29 @@ test('Next at a page boundary waits for the same request as Load more', async t 
   queue.dispose();
 });
 
+test('a playlist deep link finds its position across pages and resumes from a failed offset', async t => {
+  const offsets = [];
+  t.mock.method(globalThis, 'fetch', async (_, { body }) => {
+    const { offset } = JSON.parse(body).variables;
+    offsets.push(offset);
+    if (offset === 24 && offsets.length === 2) throw new Error('Offline');
+    const items = Array.from({ length: 24 }, (_, i) => ({ video: { id: String(offset + i) } }));
+    return Response.json({ data: { queue: { title: 'Playlist', itemsCount: 100, items } } });
+  });
+  const queue = createPlayQueue(true);
+  const pages = queue.open('51', 'playlist');
+  await pages.load();
+  assert.equal(get(pages).error, 'Offline');
+  await pages.load();
+  const { videos, firstPage, complete } = get(pages);
+  assert.equal(videos.findIndex(video => video.id === '51') + 1, 52);
+  assert.equal(firstPage.itemsCount, 100);
+  assert.equal(complete, false);
+  assert.deepEqual(offsets, [0, 24, 24, 48]);
+  assert.equal((await queue.next('51')).id, '52');
+  queue.dispose();
+});
+
 test('playback falls back to the other format and keeps unfamiliar MP4 qualities usable', () => {
   const mp4 = [{ quality: 'mobile', url: 'mobile.mp4' }, { quality: 'high', url: 'high.mp4' }];
   assert.deepEqual(streamUrls({ hls: 'video.m3u8', mp4 }, 'mp4'), ['high.mp4', 'video.m3u8']);
