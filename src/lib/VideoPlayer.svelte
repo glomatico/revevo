@@ -125,14 +125,6 @@
               <media-mute-button class="control">{@render icon(mdiVolumeHigh, 'on')}{@render icon(mdiVolumeOff, 'off')}</media-mute-button>
               <media-volume-slider aria-label="Volume" class="slider volume"><span class="rail"></span></media-volume-slider>
             </div>
-            <div class="group remote">
-              <media-google-cast-button class="control" aria-label="Cast to a device" title="Cast to a device">
-                {@render icon(mdiCast, 'off')}{@render icon(mdiCastConnected, 'on')}
-              </media-google-cast-button>
-              <media-pip-button class="control" disabled={!pipReady} aria-label="Picture-in-picture" title="Picture-in-picture">
-                {@render icon(mdiPictureInPictureBottomRightOutline, 'off')}{@render icon(mdiPictureInPictureBottomRight, 'on')}
-              </media-pip-button>
-            </div>
             <div class="group view">
               {#if captionTrack}<media-caption-button class="control">{@render icon(mdiClosedCaptionOutline)}</media-caption-button>{/if}
               <Button variant="text" iconType="full" type="button" popovertarget="player-options" aria-label="Player settings">{@render icon(mdiTune)}</Button>
@@ -141,6 +133,14 @@
                 else player?.controls.resume();
               }}>
                 {#if player}<PlayerOptions {player} />{/if}
+              </div>
+              <div class="group remote">
+                <media-google-cast-button class="control" aria-label="Cast to a device" title="Cast to a device">
+                  {@render icon(mdiCast, 'off')}{@render icon(mdiCastConnected, 'on')}
+                </media-google-cast-button>
+                <media-pip-button class="control" disabled={!pipReady} aria-label="Picture-in-picture" title="Picture-in-picture">
+                  {@render icon(mdiPictureInPictureBottomRightOutline, 'off')}{@render icon(mdiPictureInPictureBottomRight, 'on')}
+                </media-pip-button>
               </div>
               {#if ontoggleTheater}
                 <span class="theater-button"><Button variant="text" iconType="full" aria-label="Theater mode" aria-pressed={theater}
@@ -179,7 +179,7 @@
   .progress { gap: 1rem; }
   .progress media-time-slider { flex: 1; min-width: 0; height: 36px; }
   .row { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; }
-  .view { margin-inline-start: auto; }
+  .view { margin-inline-start: auto; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
   .remote:not(:has(:global([data-supported]))), .remote .control:not(:global([data-supported])) { display: none; }
   .remote .control:global([aria-disabled="true"]) { opacity: .5; cursor: not-allowed; }
   .row :global(button), .control { min-width: 44px; min-height: 44px; }
@@ -211,12 +211,11 @@
   }
   @container (max-width: 23rem) {
     .controls { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'progress audio' 'transport view'; align-items: center; column-gap: .5rem; }
-    .controls:has(.remote :global([data-supported])) { grid-template-areas: 'progress progress' 'transport audio' 'remote view'; }
+    .controls:has(.remote :global([data-supported])) { grid-template-areas: 'progress progress' 'transport audio' 'view view'; }
     .row { display: contents; }
     .progress { grid-area: progress; gap: .5rem; }
     .transport { grid-area: transport; }
     .audio { grid-area: audio; justify-self: end; }
-    .remote { grid-area: remote; }
     .view { grid-area: view; }
   }
   @media (prefers-reduced-motion: no-preference) {
