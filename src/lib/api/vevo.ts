@@ -2,6 +2,11 @@ const endpoint = 'https://api.vevo.com/graphql';
 const browserToken = 'fny8q3azy3jy94wsjavj3hr3gc';
 const pageSize = 24;
 
+interface ArtistRef {
+  id: string;
+  name: string;
+}
+
 export interface VideoCard {
   id: string;
   title: string;
@@ -9,11 +14,11 @@ export interface VideoCard {
   explicit: boolean;
   created: string | null;
   duration: number;
-  artists: { artist: { name: string } | null }[];
+  artists: { artist: ArtistRef | null }[];
 }
 
 export interface Video extends VideoCard {
-  artists: { role: string; artist: { name: string; thumbnail: string | null } | null }[];
+  artists: { role: string; artist: (ArtistRef & { thumbnail: string | null }) | null }[];
   lyricVideo: boolean;
   unavailable: boolean;
   genre: string | null;
@@ -39,7 +44,13 @@ interface Collection {
   items: { video: VideoCard | null }[];
 }
 
-const cardFields = 'id title thumbnail explicit created duration artists { artist { name } }';
+interface ArtistResult extends ArtistRef {
+  thumbnail: string | null;
+  viewCounts: { total: number | null } | null;
+  videos: { itemsCount: number; items: VideoCard[] };
+}
+
+const cardFields = 'id title thumbnail explicit created duration artists { artist { id name } }';
 
 async function request<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> {
   const response = await fetch(endpoint, {
@@ -70,7 +81,7 @@ export async function getFeatured(explicit: boolean, signal: AbortSignal) {
 export async function getVideo(id: string, signal: AbortSignal) {
   const data = await request<{ video: Video | null }>(
     `query Video($id: String!) { video(id: $id) {
-      id title thumbnail artists { role artist { name thumbnail } }
+      id title thumbnail artists { role artist { id name thumbnail } }
       explicit lyricVideo unavailable created duration genre label copyright copyrightYear
       viewCounts { total day week month }
       hls dash mp4 { quality url } captions { vtt { url } srt { url } ttml { url } }
@@ -94,6 +105,22 @@ export async function searchVideos(query: string, offset: number, explicit: bool
   );
   const { items, itemsCount } = data.videoSearch;
   return { videos: items, nextOffset: nextOffset(offset, items.length, itemsCount) };
+}
+
+export async function getArtistPage(id: string, offset: number, explicit: boolean, signal: AbortSignal) {
+  const { artist } = await request<{ artist: ArtistResult | null }>(
+    `query Artist($id: String!, $offset: Int, $explicit: Boolean) {
+      artist(id: $id) {
+        id name thumbnail viewCounts { total }
+        videos(offset: $offset, limit: ${pageSize}, explicit: $explicit) { itemsCount items { ${cardFields} } }
+      }
+    }`, { id, offset, explicit }, signal
+  );
+  const videos = artist?.videos.items ?? [];
+  return {
+    artist: artist?.name ? { name: artist.name, thumbnail: artist.thumbnail, views: artist.viewCounts?.total, count: artist.videos.itemsCount } : null,
+    videos, nextOffset: nextOffset(offset, videos.length, artist?.videos.itemsCount)
+  };
 }
 
 export async function getQueue(seed: string, playlist: string | null, offset: number, explicit: boolean, signal: AbortSignal): Promise<VideoPage> {

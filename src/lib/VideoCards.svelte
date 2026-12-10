@@ -27,7 +27,7 @@
             </div>
             <div class="artists">
               {#each video.artists.filter(({ artist }) => artist?.name) as { artist }, index}
-                {#if artist}{#if index}, {/if}<a href={`/search/${encodeURIComponent(artist.name)}`}>{artist.name}</a>{/if}
+                {#if artist}{#if index}, {/if}<a href={`/artist/${encodeURIComponent(artist.id)}`}>{artist.name}</a>{/if}
               {/each}
             </div>
           </div>

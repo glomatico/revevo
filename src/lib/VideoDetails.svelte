@@ -32,7 +32,7 @@
     <ul class="artists" aria-label="Artists">
       {#each video.artists as { artist, role }}
         {#if artist}
-          <li><a href={`/search/${encodeURIComponent(artist.name)}`} aria-label={`Find videos by ${artist.name}`}>
+          <li><a href={`/artist/${encodeURIComponent(artist.id)}`} aria-label={`Videos by ${artist.name}`}>
             <span class="portrait">
               <Icon path={mdiAccountMusicOutline} />
               {#if artist.thumbnail}

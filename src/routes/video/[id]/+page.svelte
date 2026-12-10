@@ -11,7 +11,7 @@
   import VideoPlayer from '#lib/VideoPlayer.svelte';
   import VideoDetails from '#lib/VideoDetails.svelte';
   import LoadingSpinner from '#lib/LoadingSpinner.svelte';
-  import { Button } from 'm3-svelte';
+  import PageTail from '#lib/PageTail.svelte';
 
   const includeExplicit = $derived(!$preferences.hideExplicit);
   const queue = $derived(createPlayQueue(includeExplicit));
@@ -61,20 +61,14 @@
   </section>
   <aside aria-label="Play queue">
     <p class="eyebrow">Up text</p>
-    {#if $pages.title}
-      <h2>{$pages.title}</h2>
+    {#if $pages.firstPage?.title}
+      <h2>{$pages.firstPage.title}</h2>
     {:else if $pages.loading}
       <LoadingSpinner label="Loading queue" />
     {/if}
     <VideoCards videos={$pages.videos} {playlist} current={id} />
-    {#if $pages.error}<p role="alert">Couldn’t load queue: {$pages.error}</p>{/if}
-    {#if $pages.loading && $pages.title}
-      <div class="loading"><LoadingSpinner label="Loading queue" /></div>
-    {:else if !$pages.loading && !$pages.complete}
-      <Button onclick={() => pages.load()}>{$pages.error ? 'Retry' : 'Load more'}</Button>
-    {:else if $pages.complete && !$pages.videos.length}
-      <p>No videos in this queue.</p>
-    {/if}
+    <PageTail {pages} loadingLabel="Loading queue" errorLabel="Couldn’t load queue" showSpinner={!!$pages.firstPage?.title} />
+    {#if $pages.complete && !$pages.videos.length}<p>No videos in this queue.</p>{/if}
   </aside>
 </div>
 

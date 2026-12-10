@@ -5,7 +5,7 @@
   import { createVideoPages } from '#lib/api/video-pages.ts';
   import { preferences } from '#lib/preferences.ts';
   import VideoCards from '#lib/VideoCards.svelte';
-  import { Button } from 'm3-svelte';
+  import PageTail from '#lib/PageTail.svelte';
 
   const includeExplicit = $derived(!$preferences.hideExplicit);
   const results = $derived.by(() => {
@@ -19,11 +19,5 @@
 <svelte:head><title>{page.params.query} · Revevo</title></svelte:head>
 <h1>Videos for “{page.params.query}”</h1>
 <VideoCards videos={$results.videos} />
-{#if $results.error}<p role="alert">Search failed: {$results.error}</p>{/if}
-{#if $results.loading}
-  <p role="status">Searching…</p>
-{:else if !$results.complete}
-  <Button onclick={() => results.load()}>{$results.error ? 'Retry' : 'Load more videos'}</Button>
-{:else if !$results.videos.length}
-  <p>No videos found.</p>
-{/if}
+<PageTail pages={results} loadingLabel="Searching" errorLabel="Search failed" />
+{#if $results.complete && !$results.videos.length}<p>No videos found.</p>{/if}

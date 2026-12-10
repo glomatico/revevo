@@ -1,16 +1,16 @@
 import { writable } from 'svelte/store';
 import type { VideoCard, VideoPage } from './vevo';
 
-interface PageState {
+interface PageState<Page extends VideoPage> {
   videos: VideoCard[];
-  title?: string;
+  firstPage?: Page;
   loading: boolean;
   error: string;
   complete: boolean;
 }
 
-export function createVideoPages(fetchPage: (offset: number, signal: AbortSignal) => Promise<VideoPage>, signal: AbortSignal) {
-  const store = writable<PageState>({ videos: [], loading: false, error: '', complete: false });
+export function createVideoPages<Page extends VideoPage>(fetchPage: (offset: number, signal: AbortSignal) => Promise<Page>, signal: AbortSignal) {
+  const store = writable<PageState<Page>>({ videos: [], loading: false, error: '', complete: false });
   let offset: number | null = 0;
   let pending: Promise<void> | undefined;
 
@@ -22,7 +22,7 @@ export function createVideoPages(fetchPage: (offset: number, signal: AbortSignal
       offset = page.nextOffset;
       store.update(state => ({
         videos: [...state.videos, ...page.videos],
-        title: page.title, loading: false, error: '', complete: offset === null
+        firstPage: state.firstPage ?? page, loading: false, error: '', complete: offset === null
       }));
     } catch (error) {
       if (!signal.aborted) store.update(state => ({
