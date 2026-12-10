@@ -193,6 +193,18 @@ export async function searchArtists(query: string, offset: number, explicit: boo
   return { items: artistSearch.items, nextOffset: nextOffset(offset, artistSearch.items.length, artistSearch.itemsCount) };
 }
 
+export async function searchPlaylists(query: string, offset: number, explicit: boolean, signal: AbortSignal) {
+  const { playlistSearch } = await request<{ playlistSearch: { items: PlaylistCard[]; itemsCount: number } }>(
+    `query SearchPlaylists($query: String!, $offset: Int, $explicit: Boolean) {
+      playlistSearch(query: $query, offset: $offset, limit: ${pageSize}, explicit: $explicit) {
+        itemsCount items { id title thumbnail }
+      }
+    }`, { query, offset, explicit }, signal
+  );
+  const { items, itemsCount } = playlistSearch;
+  return { items, nextOffset: nextOffset(offset, items.length, itemsCount) };
+}
+
 export async function getArtistPage(id: string, offset: number, explicit: boolean, signal: AbortSignal) {
   const { artist } = await request<{ artist: ArtistResult | null }>(
     `query Artist($id: String!, $offset: Int, $explicit: Boolean) {

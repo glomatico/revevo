@@ -6,6 +6,7 @@
   import { mdiArrowLeft, mdiMagnify } from '@mdi/js';
   import Icon from './Icon.svelte';
   import SettingsPanel from './SettingsPanel.svelte';
+  import { searchTab } from './search';
   import { Button, TextFieldOutlined } from 'm3-svelte';
 
   const compact = new MediaQuery('(width < 960px)');
@@ -33,8 +34,8 @@
     event.preventDefault();
     const term = query.trim();
     if (!term) { form?.querySelector('input')?.focus(); return; }
-    const artistSearch = page.route.id === '/search/[query]' && page.url.searchParams.get('t') === 'artists';
-    await goto(`/search/${encodeURIComponent(term)}${artistSearch ? '?t=artists' : ''}`);
+    const tab = page.route.id === '/search/[query]' ? searchTab(page.url.searchParams.get('t')) : 'videos';
+    await goto(`/search/${encodeURIComponent(term)}${tab === 'videos' ? '' : `?t=${tab}`}`);
     expanded = false;
   }
 </script>
