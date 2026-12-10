@@ -5,6 +5,7 @@
   import { collectionHref } from './collection';
   import CollectionCards from './CollectionCards.svelte';
   import Icon from './Icon.svelte';
+  import ItemMenu from './ItemMenu.svelte';
 
   let { playlist }: { playlist: Playlist } = $props();
   const title = $derived(playlist.title);
@@ -26,9 +27,10 @@
 </script>
 
 <section aria-label={title}>
-  <header>
+  <header class="action-target">
     <h2><a {href}>{title}</a></h2>
     <div class="actions">
+      <ItemMenu {title} kind={playlist.type === 'playlist' ? 'section' : 'playlist'} {href} inline />
       <Button variant="text" {href} aria-label={`View all: ${title}`}>View all</Button>
       {#if previous || next}
         <Button variant="text" iconType="full" aria-label={`Scroll ${title} left`} disabled={!previous}

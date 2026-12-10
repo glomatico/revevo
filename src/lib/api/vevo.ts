@@ -18,6 +18,8 @@ export interface VideoCard {
   title: string;
   thumbnail: string | null;
   explicit: boolean;
+  unavailable: boolean;
+  mp4: { quality: string; url: string }[] | null;
   created: string | null;
   duration: number;
   viewCounts?: { total: number | null } | null;
@@ -27,7 +29,6 @@ export interface VideoCard {
 export interface Video extends VideoCard {
   artists: { role: string; artist: (ArtistRef & { thumbnail: string | null }) | null }[];
   lyricVideo: boolean;
-  unavailable: boolean;
   genre: string | null;
   label: string | null;
   copyright: string | null;
@@ -35,7 +36,6 @@ export interface Video extends VideoCard {
   viewCounts: { total: number; day: number; week: number; month: number | null } | null;
   hls: string | null;
   dash: string | null;
-  mp4: { quality: string; url: string }[] | null;
   captions: Record<'vtt' | 'srt' | 'ttml', { url: string } | null> | null;
 }
 
@@ -76,7 +76,7 @@ interface ArtistResult extends ArtistRef {
   videos: { itemsCount: number; items: VideoCard[] };
 }
 
-const cardFields = 'id title thumbnail explicit created duration artists { artist { id name } }';
+const cardFields = 'id title thumbnail explicit unavailable created duration mp4 { quality url } artists { artist { id name } }';
 const playlistCardFields = 'id title thumbnail type';
 const playlistFields = `${playlistCardFields} description itemsCount`;
 const itemFields = `video { ${cardFields} } container { ${playlistCardFields} }`;

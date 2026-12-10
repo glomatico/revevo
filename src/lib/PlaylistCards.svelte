@@ -4,15 +4,17 @@
   import type { PlaylistCard } from './api/vevo';
   import { collectionHref } from './collection';
   import Icon from './Icon.svelte';
+  import ItemMenu from './ItemMenu.svelte';
 
   let { playlists }: { playlists: PlaylistCard[] } = $props();
 </script>
 
 <ul>
   {#each playlists as playlist (playlist)}
-    <li>
+    {@const href = collectionHref(playlist)}
+    <li class="action-target">
       <Card variant="filled" style="padding: 0; height: 100%">
-        <a href={collectionHref(playlist)} title={playlist.title}>
+        <a {href} title={playlist.title}>
           <span class="art">
             <Icon path={mdiPlaylistMusic} />
             {#if playlist.thumbnail}<img src={playlist.thumbnail} alt="" loading="lazy" onerror={event => event.currentTarget.setAttribute('hidden', '')} />{/if}
@@ -20,13 +22,14 @@
           <span class="name"><strong>{playlist.title}</strong></span>
         </a>
       </Card>
+      <ItemMenu title={playlist.title} kind={playlist.type === 'playlist' ? 'section' : 'playlist'} {href} />
     </li>
   {/each}
 </ul>
 
 <style>
   ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 1rem; list-style: none; padding: 0; }
-  li { min-width: 0; }
+  li { position: relative; min-width: 0; }
   a { display: block; height: 100%; color: inherit; text-decoration: none; border-radius: inherit; overflow: hidden; }
   a:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
   .art { display: grid; place-items: center; position: relative; aspect-ratio: 16/9; background: var(--container); color: var(--primary); }

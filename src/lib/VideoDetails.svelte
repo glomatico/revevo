@@ -5,10 +5,14 @@
   import Icon from './Icon.svelte';
   import VideoFacts from './VideoFacts.svelte';
   import ShareButton from './ShareButton.svelte';
+  import DownloadDialog from './DownloadDialog.svelte';
+  import { bestMp4Url } from './playback';
   import { dateLabel, durationLabel, webLink, type Fact } from './video-metadata';
 
   let { video }: { video: Video } = $props();
   let streamsOpen = $state(false);
+  let downloadOpen = $state(false);
+  const mp4 = $derived(video.unavailable ? undefined : bestMp4Url(video));
   const streamsId = $props.id();
   const facts = $derived<Fact[]>([
     ['Duration', durationLabel(video.duration)], ['Genre', video.genre], ['Label', video.label],
@@ -51,7 +55,12 @@
 
   <div class="actions">
     <ShareButton title={video.title} kind="video" />
-    <Button variant="outlined" iconType="left" disabled><Icon path={mdiDownloadOutline} /> Download (coming soon)</Button>
+    {#if mp4}
+      <Button variant="outlined" iconType="left" aria-haspopup="dialog" onclick={() => { downloadOpen = true; }}>
+        <Icon path={mdiDownloadOutline} /> Download
+      </Button>
+      {#if downloadOpen}<DownloadDialog title={video.title} url={mp4} bind:open={downloadOpen} />{/if}
+    {/if}
   </div>
   <Card variant="filled">
     <section>

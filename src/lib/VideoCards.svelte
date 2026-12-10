@@ -1,27 +1,30 @@
 <script lang="ts">
   import type { VideoCard } from './api/vevo';
-  import { videoHref } from './playback';
+  import { bestMp4Url, videoHref } from './playback';
   import { durationLabel, isNewRelease } from './video-metadata';
   import { Card } from 'm3-svelte';
   import { mdiAlphaEBox, mdiNewBox } from '@mdi/js';
   import Icon from './Icon.svelte';
+  import ItemMenu from './ItemMenu.svelte';
   let { videos, playlist, current }: { videos: VideoCard[]; playlist?: string | null; current?: string } = $props();
 </script>
 
 <ul class:queue={!!current}>
-  {#each videos as video}
+  {#each videos as video (video)}
     {@const duration = durationLabel(video.duration)}
-    <li class:current={video.id === current}>
+    {@const href = videoHref(video.id, playlist)}
+    <li class="action-target" class:current={video.id === current}>
       <Card variant="filled" style="padding: 0; height: 100%">
         <div class="card-content">
           <div class="art">
             {#if video.thumbnail}<img src={video.thumbnail} loading="lazy" alt="" />{/if}
             {#if duration}<small class="duration">{duration}</small>{/if}
             {#if video.id === current}<small class="now-playing">Now playing</small>{/if}
+            <ItemMenu title={video.title} kind="video" {href} mp4={video.unavailable ? undefined : bestMp4Url(video)} />
           </div>
           <div class="caption">
             <div class="title-slot">
-              <a class="title" href={videoHref(video.id, playlist)} title={video.title} aria-current={video.id === current ? 'page' : undefined}>
+              <a class="title" {href} title={video.title} aria-current={video.id === current ? 'page' : undefined}>
                 {#if isNewRelease(video.created)}<span class="badge new" role="img" aria-label="New release" title="Added in the last 14 days"><Icon path={mdiNewBox} /></span>{/if}
                 {#if video.explicit}<span class="badge" role="img" aria-label="Explicit" title="Explicit"><Icon path={mdiAlphaEBox} /></span>{/if}
                 {video.title}
