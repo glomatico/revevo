@@ -5,7 +5,9 @@
   import CollectionCards from './CollectionCards.svelte';
   import Icon from './Icon.svelte';
 
-  let { playlist, title = playlist.title }: { playlist: Playlist; title?: string } = $props();
+  let { playlist }: { playlist: Playlist } = $props();
+  const title = $derived(playlist.title);
+  const href = $derived(`/playlist/${encodeURIComponent(playlist.id)}`);
   let rail: HTMLDivElement;
   let previous = $state(false);
   let next = $state(false);
@@ -24,9 +26,9 @@
 
 <section aria-label={title}>
   <header>
-    <h2>{title}</h2>
+    <h2><a {href}>{title}</a></h2>
     <div class="actions">
-      <Button variant="text" href={`/playlist/${encodeURIComponent(playlist.id)}`} aria-label={`View all: ${title}`}>View all</Button>
+      <Button variant="text" {href} aria-label={`View all: ${title}`}>View all</Button>
       {#if previous || next}
         <Button variant="text" iconType="full" aria-label={`Scroll ${title} left`} disabled={!previous}
           onclick={() => rail.scrollBy({ left: -rail.clientWidth })}><Icon path={mdiChevronLeft} /></Button>
@@ -45,8 +47,11 @@
   header, .actions { display: flex; align-items: center; }
   header { justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; }
   h2 { margin: 0; overflow-wrap: anywhere; }
+  h2 a { color: inherit; text-decoration: none; }
+  h2 a:hover { text-decoration: underline; }
   .actions { margin-inline-start: auto; }
-  .rail { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+  .rail { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+  .rail::-webkit-scrollbar { display: none; }
   .rail > :global(ul) { display: flex; gap: 1rem; margin: 0; padding: .5rem .375rem; }
   .rail > :global(ul > li) { flex: 0 0 min(17rem, 78%); scroll-snap-align: start; }
   @media (prefers-reduced-motion: no-preference) { .rail { scroll-behavior: smooth; } }

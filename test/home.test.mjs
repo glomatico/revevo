@@ -1,6 +1,35 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getHomePage, getPlaylistPage, pageSize } from '../src/lib/api/vevo.ts';
+import { getHomePage, getPlaylistPage, getQueue, pageSize } from '../src/lib/api/vevo.ts';
+
+test('the Popular playlist and playback queue use the same paginated empty search', async t => {
+  const signal = new AbortController().signal;
+  const total = pageSize + 2;
+  t.mock.method(globalThis, 'fetch', async (_, request) => {
+    const { query, variables } = JSON.parse(request.body);
+    assert.match(query, /videoSearch\(/);
+    assert.equal(variables.query, '');
+    assert.equal(variables.explicit, false);
+    assert.equal(request.signal, signal);
+    const items = Array.from({ length: Math.min(pageSize, total - variables.offset) }, (_, i) => ({
+      id: String(variables.offset + i), explicit: i === 1
+    }));
+    return Response.json({ data: { videoSearch: { itemsCount: total, items } } });
+  });
+  for (const offset of [0, pageSize]) {
+    const { playlist, nextOffset } = await getPlaylistPage('popular', offset, false, signal);
+    const queue = await getQueue('0', 'popular', offset, false, signal);
+    const videos = playlist.items.map(item => item.video);
+    assert.equal(playlist.title, 'Popular');
+    assert.equal(playlist.itemsCount, total);
+    assert.equal(queue.title, playlist.title);
+    assert.deepEqual(queue.videos, videos);
+    assert.equal(videos[0].id, String(offset));
+    assert.ok(videos.every(video => !video.explicit));
+    assert.equal(nextOffset, offset === 0 ? pageSize : null);
+    assert.equal(queue.nextOffset, nextOffset);
+  }
+});
 
 test('home keeps both shelf types and advances past empty or unsupported sections', async t => {
   const video = { id: 'video', explicit: false };

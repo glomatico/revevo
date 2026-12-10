@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getAbortSignal } from 'svelte';
-  import { getHomePage, getPlaylistPage, weeklyChartId } from '#lib/api/vevo.ts';
+  import { getHomePage, getPlaylistPage, popularPlaylistId } from '#lib/api/vevo.ts';
   import { createPages } from '#lib/api/pages.ts';
   import { preferences } from '#lib/preferences.ts';
   import HomeShelf from '#lib/HomeShelf.svelte';
@@ -8,7 +8,7 @@
   import PageTail from '#lib/PageTail.svelte';
 
   const includeExplicit = $derived(!$preferences.hideExplicit);
-  const chart = $derived(getPlaylistPage(weeklyChartId, 0, includeExplicit, getAbortSignal()));
+  const popular = $derived(getPlaylistPage(popularPlaylistId, 0, includeExplicit, getAbortSignal()));
   const pages = $derived.by(() => {
     const explicit = includeExplicit;
     return createPages((offset, signal) => getHomePage(offset, explicit, signal), getAbortSignal(), page => page.sections);
@@ -17,15 +17,14 @@
 </script>
 
 <svelte:head><title>Discover · Revevo</title></svelte:head>
-<h1>Discover music videos</h1>
-{#await chart}
-  <LoadingSpinner label="Loading weekly chart" />
+{#await popular}
+  <LoadingSpinner label="Loading popular videos" />
 {:then result}
   {#if result.playlist?.items.length}
-    <HomeShelf playlist={result.playlist} title="Most watched this week · U.S. Top 10" />
+    <HomeShelf playlist={result.playlist} />
   {/if}
 {:catch}
-  <p class="supporting">The weekly chart is unavailable.</p>
+  <p class="supporting">Popular videos are unavailable.</p>
 {/await}
 {#each $pages.items as playlist (playlist.id)}
   <HomeShelf {playlist} />

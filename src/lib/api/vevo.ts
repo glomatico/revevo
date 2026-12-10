@@ -2,8 +2,7 @@ const endpoint = 'https://api.vevo.com/graphql';
 const browserToken = 'fny8q3azy3jy94wsjavj3hr3gc';
 export const pageSize = 24;
 const homePageSize = 6;
-// The weekly U.S. chart published in the home feed's "Vevo Top Videos" collection.
-export const weeklyChartId = 'AWbRj10uGHEk62FMzuwXWQ';
+export const popularPlaylistId = 'popular';
 
 interface ArtistRef {
   id: string;
@@ -119,6 +118,14 @@ export async function getHomePage(offset: number, explicit: boolean, signal: Abo
 }
 
 export async function getPlaylistPage(id: string, offset: number, explicit: boolean, signal: AbortSignal) {
+  if (id === popularPlaylistId) {
+    const { title, videos, itemsCount, nextOffset } = await getPopularVideos(offset, explicit, signal);
+    const playlist: Playlist = {
+      id, title, type: 'video', thumbnail: videos[0]?.thumbnail ?? null, description: null,
+      itemsCount, items: videos.map(video => ({ video, container: null }))
+    };
+    return { playlist, nextOffset };
+  }
   const { container } = await request<{ container: Playlist | null }>(
     `query Playlist($id: String!, $offset: Int!, $explicit: Boolean!) {
       container(id: $id) { ${playlistFields} items(offset: $offset, limit: ${pageSize}, explicit: $explicit) { ${itemFields} } }
@@ -158,7 +165,7 @@ function nextOffset(offset: number, count: number, total?: number, limit = pageS
   return count < limit || (total !== undefined && next >= total) ? null : next;
 }
 
-export async function searchVideos(query: string, offset: number, explicit: boolean, signal: AbortSignal): Promise<VideoPage> {
+export async function searchVideos(query: string, offset: number, explicit: boolean, signal: AbortSignal) {
   const data = await request<{ videoSearch: { items: VideoCard[]; itemsCount: number } }>(
     `query Search($query: String!, $offset: Int, $explicit: Boolean) {
       videoSearch(query: $query, offset: $offset, limit: ${pageSize}, explicit: $explicit) {
@@ -167,7 +174,12 @@ export async function searchVideos(query: string, offset: number, explicit: bool
     }`, { query, offset, explicit }, signal
   );
   const { items, itemsCount } = data.videoSearch;
-  return { videos: items, nextOffset: nextOffset(offset, items.length, itemsCount) };
+  return { videos: items, itemsCount, nextOffset: nextOffset(offset, items.length, itemsCount) };
+}
+
+async function getPopularVideos(offset: number, explicit: boolean, signal: AbortSignal) {
+  const page = await searchVideos('', offset, explicit, signal);
+  return { ...page, title: 'Popular', videos: page.videos.filter(video => video?.id && (explicit || !video.explicit)) };
 }
 
 export async function searchArtists(query: string, offset: number, explicit: boolean, signal: AbortSignal) {
@@ -198,6 +210,7 @@ export async function getArtistPage(id: string, offset: number, explicit: boolea
 }
 
 export async function getQueue(seed: string, playlist: string | null, offset: number, explicit: boolean, signal: AbortSignal): Promise<VideoPage> {
+  if (playlist === popularPlaylistId) return getPopularVideos(offset, explicit, signal);
   const field = playlist ? 'container(id: $id)' : 'continuousPlay(videoId: $id)';
   const data = await request<{ queue: Collection | null }>(
     `query Queue($id: String!, $offset: Int, $explicit: Boolean) {
