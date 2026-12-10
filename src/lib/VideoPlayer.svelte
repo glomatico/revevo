@@ -90,12 +90,30 @@
       preferences.set({ ...$preferences, volume, muted });
     }
   }
+
+  function closeOptions(event: MouseEvent) {
+    const control = event.currentTarget as HTMLElement;
+    if (control.getAttribute('aria-disabled') !== 'true') control.closest<HTMLElement>('[popover]')?.hidePopover();
+  }
 </script>
 
 <svelte:head><title>{video.title} · Revevo</title></svelte:head>
 
 {#snippet icon(path: string, state = '')}
   <svg class={state} width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d={path} /></svg>
+{/snippet}
+
+{#snippet remoteControls(inMenu = false)}
+  <div class="group remote" class:menu-actions={inMenu}>
+    <media-google-cast-button class="control" aria-label="Cast to a device" title="Cast to a device" onclick={inMenu ? closeOptions : undefined}>
+      {@render icon(mdiCast, 'off')}{@render icon(mdiCastConnected, 'on')}
+      {#if inMenu}<span>Cast to a device</span>{/if}
+    </media-google-cast-button>
+    <media-pip-button class="control" disabled={!pipReady} aria-label="Picture-in-picture" title="Picture-in-picture" onclick={inMenu ? closeOptions : undefined}>
+      {@render icon(mdiPictureInPictureBottomRightOutline, 'off')}{@render icon(mdiPictureInPictureBottomRight, 'on')}
+      {#if inMenu}<span>Picture-in-picture</span>{/if}
+    </media-pip-button>
+  </div>
 {/snippet}
 
 {#if source}
@@ -145,15 +163,9 @@
                 else player?.controls.resume();
               }}>
                 {#if player}<PlayerOptions {player} />{/if}
+                {@render remoteControls(true)}
               </div>
-              <div class="group remote">
-                <media-google-cast-button class="control" aria-label="Cast to a device" title="Cast to a device">
-                  {@render icon(mdiCast, 'off')}{@render icon(mdiCastConnected, 'on')}
-                </media-google-cast-button>
-                <media-pip-button class="control" disabled={!pipReady} aria-label="Picture-in-picture" title="Picture-in-picture">
-                  {@render icon(mdiPictureInPictureBottomRightOutline, 'off')}{@render icon(mdiPictureInPictureBottomRight, 'on')}
-                </media-pip-button>
-              </div>
+              {@render remoteControls()}
               {#if ontoggleTheater}
                 <span class="theater-button"><Button variant="text" iconType="full" aria-label="Theater mode" aria-pressed={theater}
                   title={theater ? 'Exit theater mode' : 'Theater mode'} onclick={ontoggleTheater}>{@render icon(mdiRectangleOutline)}</Button></span>
@@ -202,10 +214,15 @@
   .progress, .group { display: flex; align-items: center; gap: .35rem; }
   .progress { gap: 1rem; }
   .progress media-time-slider { flex: 1; min-width: 0; height: 36px; }
-  .row { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; }
-  .view { margin-inline-start: auto; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+  .row { display: flex; gap: 1rem; align-items: center; }
+  .view { margin-inline-start: auto; max-width: 100%; justify-content: flex-end; }
   .remote:not(:has(:global([data-supported]))), .remote .control:not(:global([data-supported])) { display: none; }
   .remote .control:global([aria-disabled="true"]) { opacity: .5; cursor: not-allowed; }
+  .remote.menu-actions { display: none; gap: .25rem; margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--outline); }
+  .remote.menu-actions .control {
+    grid-template-columns: 24px minmax(0, 1fr); gap: .75rem; justify-items: start; text-align: start;
+    width: 100%; height: auto; padding: .5rem .75rem; border-radius: var(--m3-shape-medium); font-size: .875rem;
+  }
   .row :global(button), .control { min-width: 44px; min-height: 44px; }
   .theater-button { display: inline-flex; }
   .audio { gap: 0; }
@@ -222,7 +239,10 @@
   .primary:hover { background: color-mix(in srgb, var(--primary) 90%, var(--on-primary)); }
   .time { font-variant-numeric: tabular-nums; font-size: .875rem; white-space: nowrap; }
   .slider { height: 48px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
-  #player-options { padding: 1rem; min-width: 12rem; border: 1px solid var(--outline); border-radius: var(--card-shape); background: var(--container); color: var(--on-surface); }
+  #player-options {
+    padding: 1rem; min-width: 12rem; max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflow: auto;
+    border: 1px solid var(--outline); border-radius: var(--card-shape); background: var(--container); color: var(--on-surface);
+  }
   @supports (position-area: top) {
     #player-options { position-area: top span-left; justify-self: end; margin: 0 0 .5rem; }
   }
@@ -244,15 +264,14 @@
     .embed-header { padding: .5rem .5rem 1rem; gap: .5rem; }
     .open-label { display: none; }
   }
-  @container (max-width: 23rem) {
-    .controls { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'progress audio' 'transport view'; align-items: center; column-gap: .5rem; }
-    media-player:not(.embedded) .controls:has(.remote :global([data-supported])) { grid-template-areas: 'progress progress' 'transport audio' 'view view'; }
-    media-player.embedded .controls { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'progress progress audio' 'transport view view'; }
-    .row { display: contents; }
-    .progress { grid-area: progress; gap: .5rem; }
-    .transport { grid-area: transport; }
-    .audio { grid-area: audio; justify-self: end; }
-    .view { grid-area: view; }
+  @container (max-width: 26rem) {
+    .remote:not(.menu-actions) { display: none; }
+    .remote.menu-actions:has(:global([data-supported])) { display: grid; }
+    .controls { padding: 0 .375rem .375rem; }
+    .row { gap: .5rem; }
+    .group { gap: .15rem; }
+    .control { width: 44px; height: 44px; }
+    .volume { display: none; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .volume { transition: width .16s, margin-inline-start .16s, opacity .16s; }
