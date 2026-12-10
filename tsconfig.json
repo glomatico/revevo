@@ -1,6 +1,6 @@
 {
   "extends": "$app/tsconfig",
-  "include": ["src", "test", "vite.config.ts"],
+  "include": ["src", "vite.config.ts"],
   "compilerOptions": {
     "strict": true,
     "skipLibCheck": true,

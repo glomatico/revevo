@@ -1,0 +1,63 @@
+<script lang="ts">
+  import { getAbortSignal, onDestroy } from 'svelte';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import { getVideo } from '#lib/api/vevo.ts';
+  import { createPlayQueue } from '#lib/play-queue.ts';
+  import { readPreferences } from '#lib/preferences.ts';
+  import { videoHref } from '#lib/playback.ts';
+  import VideoCards from '#lib/VideoCards.svelte';
+  import VideoPlayer from '#lib/VideoPlayer.svelte';
+
+  const preferences = readPreferences();
+  const queue = createPlayQueue(!preferences.hideExplicit);
+  let id = $derived(page.params.id!);
+  let playlist = $derived(page.url.searchParams.get('p'));
+  let details = $derived(getVideo(id, getAbortSignal()));
+  let pages = $derived(queue.open(id, playlist));
+  let position = $derived($pages.videos.findIndex(video => video.id === id));
+  let canAdvance = $derived((position >= 0 && position + 1 < $pages.videos.length) || (!$pages.complete && !$pages.error));
+  let active = true;
+  onDestroy(() => { active = false; queue.dispose(); });
+
+  async function advance() {
+    const from = page.url.href;
+    const next = await queue.next(id);
+    if (active && next && page.url.href === from) await goto(videoHref(next.id, playlist));
+  }
+</script>
+
+<div class="watch">
+  <section aria-label="Video">
+    {#await details}
+      <p role="status">Loading video…</p>
+    {:then video}
+      {#if video && !(video.explicit && preferences.hideExplicit)}
+        <h1>{video.title}</h1>
+        {#key video.id}<VideoPlayer {video} {preferences} {canAdvance} onnext={advance} />{/key}
+        <p class="supporting">{video.artists.map(({ artist }) => artist?.name).filter(Boolean).join(', ')}</p>
+      {:else}
+        <h1>Video unavailable</h1>
+      {/if}
+    {:catch error}
+      <p role="alert">Couldn’t load video: {error.message}</p>
+    {/await}
+  </section>
+  <aside aria-label="Play queue">
+    <h2>{$pages.title || 'Play queue'}</h2>
+    <VideoCards videos={$pages.videos} {playlist} current={id} />
+    {#if $pages.error}<p role="alert">Couldn’t load queue: {$pages.error}</p>{/if}
+    {#if $pages.loading}
+      <p role="status">Loading queue…</p>
+    {:else if !$pages.complete}
+      <button onclick={() => pages.load()}>{$pages.error ? 'Retry' : 'Load more'}</button>
+    {:else if !$pages.videos.length}
+      <p>No videos in this queue.</p>
+    {/if}
+  </aside>
+</div>
+
+<style>
+  .watch { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(16rem, 1fr); gap: 2rem; }
+  @media (max-width: 52rem) { .watch { grid-template-columns: minmax(0, 1fr); } }
+</style>

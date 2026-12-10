@@ -1,2 +1,21 @@
-<h1>Revevo</h1>
-<p class="supporting">Music videos from Vevo.</p>
+<script lang="ts">
+  import { getAbortSignal } from 'svelte';
+  import { getFeatured } from '#lib/api/vevo.ts';
+  import { readPreferences } from '#lib/preferences.ts';
+  import VideoCards from '#lib/VideoCards.svelte';
+  let featured = $derived(getFeatured(!readPreferences().hideExplicit, getAbortSignal()));
+</script>
+
+<svelte:head><title>Discover · Revevo</title></svelte:head>
+<h1>Discover music videos</h1>
+{#await featured}
+  <p role="status">Loading featured videos…</p>
+{:then sections}
+  {#each sections as section}
+    <section><h2>{section.title}</h2><VideoCards videos={section.videos} /></section>
+  {:else}
+    <p>No featured videos available. Search for a video above.</p>
+  {/each}
+{:catch error}
+  <p role="alert">Couldn’t load featured videos: {error.message}</p>
+{/await}
