@@ -5,8 +5,11 @@
   import { getVevoAvailability, type VevoAvailability } from './api/vevo';
   import Icon from './Icon.svelte';
 
-  let { children, embedded = false }: { children: Snippet; embedded?: boolean } = $props();
-  let availability = $state<VevoAvailability>();
+  let { children, embedded = false, availability = $bindable<VevoAvailability>() }: {
+    children: Snippet;
+    embedded?: boolean;
+    availability?: VevoAvailability;
+  } = $props();
   let checking = $state(false);
   let failed = $state(false);
   let controller: AbortController | undefined;

@@ -13,7 +13,7 @@ The country notice appears only when both catalog counts are zero, the popular r
 
 The check does not override the country, use a country allowlist, request device location, or send visitors through a proxy. Network failures, HTTP errors, incomplete responses, and a ten-second timeout are inconclusive and leave the normal page visible. An obsolete request cannot replace a newer result.
 
-The notice covers direct links and embeds as well as the homepage. **Try again** rechecks the current connection and restores the page when content becomes available. Results are not persisted across page loads.
+The notice covers direct links and embeds as well as the homepage. The app bar is hidden while the country notice is shown. **Try again** rechecks the current connection and restores the page and app bar when content becomes available. Results are not persisted across page loads.
 
 ## Investigation
 
