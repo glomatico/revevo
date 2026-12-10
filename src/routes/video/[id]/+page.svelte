@@ -10,6 +10,7 @@
   import VideoPlayer from '#lib/VideoPlayer.svelte';
   import VideoDetails from '#lib/VideoDetails.svelte';
   import LoadingSpinner from '#lib/LoadingSpinner.svelte';
+  import { Button } from 'm3-svelte';
 
   const includeExplicit = $derived(!$preferences.hideExplicit);
   const queue = $derived(createPlayQueue(includeExplicit));
@@ -59,7 +60,7 @@
     {#if $pages.loading}
       <div class="loading"><LoadingSpinner label="Loading queue" /></div>
     {:else if !$pages.complete}
-      <button onclick={() => pages.load()}>{$pages.error ? 'Retry' : 'Load more'}</button>
+      <Button onclick={() => pages.load()}>{$pages.error ? 'Retry' : 'Load more'}</Button>
     {:else if !$pages.videos.length}
       <p>No videos in this queue.</p>
     {/if}

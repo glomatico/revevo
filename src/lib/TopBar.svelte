@@ -6,12 +6,13 @@
   import { mdiArrowLeft, mdiMagnify } from '@mdi/js';
   import Icon from './Icon.svelte';
   import SettingsPanel from './SettingsPanel.svelte';
+  import { Button } from 'm3-svelte';
 
   const compact = new MediaQuery('(width < 960px)');
   let expanded = $state(false);
   let query = $state('');
   let input = $state<HTMLInputElement>();
-  let opener = $state<HTMLButtonElement>();
+  let actions = $state<HTMLDivElement>();
 
   $effect(() => { if (!compact.current) expanded = false; });
   $effect(() => { query = page.params.query ?? ''; });
@@ -25,7 +26,7 @@
   async function closeSearch() {
     expanded = false;
     await tick();
-    opener?.focus();
+    actions?.querySelector('button')?.focus();
   }
 
   async function search(event: SubmitEvent) {
@@ -43,7 +44,7 @@
 <header>
   <nav aria-label="Main" class:compact={compact.current} class:expanded>
     {#if compact.current && expanded}
-      <button class="icon-button" type="button" aria-label="Close search" onclick={closeSearch}><Icon path={mdiArrowLeft} /></button>
+      <Button variant="text" iconType="full" aria-label="Close search" onclick={closeSearch}><Icon path={mdiArrowLeft} /></Button>
     {:else}
       <a class="brand" href="/">Revevo</a>
     {/if}
@@ -51,14 +52,14 @@
     {#if !compact.current || expanded}
       <form role="search" onsubmit={search}>
         <input type="search" bind:this={input} bind:value={query} aria-label="Search music videos" placeholder="Search music videos" required />
-        <button class="icon-button" type="submit" aria-label="Search"><Icon path={mdiMagnify} /></button>
+        <Button variant="text" iconType="full" type="submit" aria-label="Search"><Icon path={mdiMagnify} /></Button>
       </form>
     {/if}
 
     {#if !compact.current || !expanded}
-      <div class="actions">
+      <div class="actions" bind:this={actions}>
         {#if compact.current}
-          <button class="icon-button" type="button" aria-label="Open search" bind:this={opener} onclick={openSearch}><Icon path={mdiMagnify} /></button>
+          <Button variant="text" iconType="full" aria-label="Open search" onclick={openSearch}><Icon path={mdiMagnify} /></Button>
         {/if}
         <SettingsPanel />
       </div>

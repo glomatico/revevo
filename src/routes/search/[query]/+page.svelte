@@ -5,6 +5,7 @@
   import { createVideoPages } from '#lib/api/video-pages.ts';
   import { preferences } from '#lib/preferences.ts';
   import VideoCards from '#lib/VideoCards.svelte';
+  import { Button } from 'm3-svelte';
 
   const includeExplicit = $derived(!$preferences.hideExplicit);
   const results = $derived.by(() => {
@@ -22,7 +23,7 @@
 {#if $results.loading}
   <p role="status">Searching…</p>
 {:else if !$results.complete}
-  <button onclick={() => results.load()}>{$results.error ? 'Retry' : 'Load more videos'}</button>
+  <Button onclick={() => results.load()}>{$results.error ? 'Retry' : 'Load more videos'}</Button>
 {:else if !$results.videos.length}
   <p>No videos found.</p>
 {/if}
