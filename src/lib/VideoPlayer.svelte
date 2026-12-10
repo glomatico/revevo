@@ -3,23 +3,32 @@
   import 'vidstack/player/ui';
   import 'vidstack/player/styles/base.css';
   import 'vidstack/player/styles/default/captions.css';
-  import { isHLSProvider, type MediaProviderChangeEvent } from 'vidstack';
+  import { isHLSProvider, type MediaProviderChangeEvent, type MediaTextTrackChangeRequestEvent } from 'vidstack';
   import type { MediaPlayerElement } from 'vidstack/elements';
   import { mdiPlay, mdiPause, mdiVolumeHigh, mdiVolumeOff, mdiClosedCaptionOutline, mdiFullscreen, mdiFullscreenExit, mdiSkipNext, mdiTune } from '@mdi/js';
   import { streamUrls } from './playback';
   import type { Video } from './api/vevo';
-  import type { readPreferences } from './preferences';
+  import { preferences } from './preferences';
 
-  let { video, preferences, canAdvance, onnext }: {
-    video: Video; preferences: ReturnType<typeof readPreferences>; canAdvance: boolean; onnext: () => void;
+  let { video, canAdvance, onnext }: {
+    video: Video; canAdvance: boolean; onnext: () => void;
   } = $props();
-  let sources = $derived(streamUrls(video, preferences.playbackMethod));
-  let index = $state(0);
-  let source = $derived(sources[index]);
+  let playbackMethod = $derived($preferences.playbackMethod);
+  let sources = $derived(streamUrls(video, playbackMethod));
+  let source = $derived<string | undefined>(sources[0]);
   let player = $state<MediaPlayerElement>();
   let rate = $state(1);
+  let enableCaptions = $derived($preferences.enableCaptions);
+  $effect(() => {
+    const mode = enableCaptions ? 'showing' : 'disabled';
+    player?.textTracks.getByKind('captions')[0]?.setMode(mode);
+  });
   function configureProvider(event: MediaProviderChangeEvent) {
     if (isHLSProvider(event.detail)) event.detail.library = () => import('hls.js');
+  }
+  function rememberCaptions(event: MediaTextTrackChangeRequestEvent) {
+    const { index, mode } = event.detail;
+    if (player?.textTracks[index]?.kind === 'captions') $preferences.enableCaptions = mode === 'showing';
   }
 </script>
 
@@ -32,12 +41,14 @@
 {#if source}
   {#key source}
     <media-player bind:this={player} title={video.title} src={source} view-type="video" playsinline crossorigin="anonymous"
-      autoplay={!preferences.disableAutoplay} onprovider-change={configureProvider}
+      autoplay={!$preferences.disableAutoplay} onprovider-change={configureProvider}
+      onmedia-text-track-change-request={rememberCaptions}
       onrate-change={() => { rate = player?.playbackRate ?? 1; }}
-      onerror={() => { index += 1; }} onended={() => { if (canAdvance && !preferences.disableAutoplay) onnext(); }}>
+      onerror={() => { if (source) source = sources[sources.indexOf(source) + 1]; }}
+      onended={() => { if (canAdvance && !$preferences.disableAutoplay) onnext(); }}>
       <media-provider>
         {#if video.captions?.vtt?.url}
-          <track kind="captions" src={video.captions.vtt.url} srclang="en" label="English" default={preferences.enableCaptions} />
+          <track kind="captions" src={video.captions.vtt.url} srclang="en" label="English" default={enableCaptions} />
         {/if}
       </media-provider>
       <media-captions class="vds-captions"></media-captions>

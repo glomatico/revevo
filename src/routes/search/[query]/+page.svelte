@@ -3,12 +3,13 @@
   import { page } from '$app/state';
   import { searchVideos } from '#lib/api/vevo.ts';
   import { createVideoPages } from '#lib/api/video-pages.ts';
-  import { readPreferences } from '#lib/preferences.ts';
+  import { preferences } from '#lib/preferences.ts';
   import VideoCards from '#lib/VideoCards.svelte';
 
+  const includeExplicit = $derived(!$preferences.hideExplicit);
   const results = $derived.by(() => {
     const query = page.params.query!;
-    const explicit = !readPreferences().hideExplicit;
+    const explicit = includeExplicit;
     return createVideoPages((offset, signal) => searchVideos(query, offset, explicit, signal), getAbortSignal());
   });
   $effect(() => { void results.load(); });

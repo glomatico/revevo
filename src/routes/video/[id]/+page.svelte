@@ -4,13 +4,13 @@
   import { goto } from '$app/navigation';
   import { getVideo } from '#lib/api/vevo.ts';
   import { createPlayQueue } from '#lib/play-queue.ts';
-  import { readPreferences } from '#lib/preferences.ts';
+  import { preferences } from '#lib/preferences.ts';
   import { videoHref } from '#lib/playback.ts';
   import VideoCards from '#lib/VideoCards.svelte';
   import VideoPlayer from '#lib/VideoPlayer.svelte';
 
-  const preferences = readPreferences();
-  const queue = createPlayQueue(!preferences.hideExplicit);
+  const includeExplicit = $derived(!$preferences.hideExplicit);
+  const queue = $derived(createPlayQueue(includeExplicit));
   let id = $derived(page.params.id!);
   let playlist = $derived(page.url.searchParams.get('p'));
   let details = $derived(getVideo(id, getAbortSignal()));
@@ -18,12 +18,17 @@
   let position = $derived($pages.videos.findIndex(video => video.id === id));
   let canAdvance = $derived((position >= 0 && position + 1 < $pages.videos.length) || (!$pages.complete && !$pages.error));
   let active = true;
-  onDestroy(() => { active = false; queue.dispose(); });
+  $effect(() => {
+    const session = queue;
+    return () => session.dispose();
+  });
+  onDestroy(() => { active = false; });
 
   async function advance() {
     const from = page.url.href;
-    const next = await queue.next(id);
-    if (active && next && page.url.href === from) await goto(videoHref(next.id, playlist));
+    const session = queue;
+    const next = await session.next(id);
+    if (active && next && session === queue && page.url.href === from) await goto(videoHref(next.id, playlist));
   }
 </script>
 
@@ -32,9 +37,9 @@
     {#await details}
       <p role="status">Loading video…</p>
     {:then video}
-      {#if video && !(video.explicit && preferences.hideExplicit)}
+      {#if video && !(video.explicit && $preferences.hideExplicit)}
         <h1>{video.title}</h1>
-        {#key video.id}<VideoPlayer {video} {preferences} {canAdvance} onnext={advance} />{/key}
+        {#key video.id}<VideoPlayer {video} {canAdvance} onnext={advance} />{/key}
         <p class="supporting">{video.artists.map(({ artist }) => artist?.name).filter(Boolean).join(', ')}</p>
       {:else}
         <h1>Video unavailable</h1>

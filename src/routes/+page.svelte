@@ -1,9 +1,10 @@
 <script lang="ts">
   import { getAbortSignal } from 'svelte';
   import { getFeatured } from '#lib/api/vevo.ts';
-  import { readPreferences } from '#lib/preferences.ts';
+  import { preferences } from '#lib/preferences.ts';
   import VideoCards from '#lib/VideoCards.svelte';
-  let featured = $derived(getFeatured(!readPreferences().hideExplicit, getAbortSignal()));
+  let explicit = $derived(!$preferences.hideExplicit);
+  let featured = $derived(getFeatured(explicit, getAbortSignal()));
 </script>
 
 <svelte:head><title>Discover · Revevo</title></svelte:head>
