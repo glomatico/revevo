@@ -17,7 +17,7 @@
         <a {href} title={playlist.title}>
           <span class="art">
             <Icon path={mdiPlaylistMusic} />
-            {#if playlist.thumbnail}<img src={playlist.thumbnail} alt="" loading="lazy" onerror={event => event.currentTarget.setAttribute('hidden', '')} />{/if}
+            {#if playlist.thumbnail}<img src={playlist.thumbnail.replace('/partner_portrait.jpg', '/partner_landscape.jpg')} alt="" loading="lazy" onerror={event => event.currentTarget.setAttribute('hidden', '')} />{/if}
           </span>
           <span class="name"><strong>{playlist.title}</strong></span>
         </a>
