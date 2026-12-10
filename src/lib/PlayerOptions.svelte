@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Select } from 'm3-svelte';
+  import { SelectOutlined } from 'm3-svelte';
   import { isHLSProvider } from 'vidstack';
   import type { MediaPlayerElement } from 'vidstack/elements';
   import { preferences } from './preferences';
@@ -67,12 +67,12 @@
 </script>
 
 <div class="choices">
-  <Select label="Video quality" options={[{ value: 'auto', text: 'Auto' }, ...renditions]}
+  <SelectOutlined label="Video quality" options={[{ value: 'auto', text: 'Auto' }, ...renditions]}
     value={quality} disabled={!canChoose} onchange={event => rememberQuality(event.currentTarget.value)} />
-  <Select label="Playback speed" options={speeds} value={speed}
+  <SelectOutlined label="Playback speed" options={speeds} value={speed}
     onchange={event => { if (player) player.playbackRate = Number(event.currentTarget.value); }} />
 </div>
 
 <style>
-  .choices { display: grid; gap: .75rem; min-width: 12rem; }
+  .choices { display: grid; gap: 1rem; min-width: 12rem; padding-top: .375rem; --m3v-background: var(--container); }
 </style>

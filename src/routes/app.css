@@ -6,6 +6,8 @@
 :root {
   color-scheme: light dark;
   --m3v-source: #904451;
+  --m3-field-outlined-shape: var(--m3-shape-large);
+  --m3-menu-shape: var(--m3-shape-large);
   --surface: var(--m3c-surface);
   --container: var(--m3c-surface-container);
   --on-surface: var(--m3c-on-surface);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { mdiAccountMusicOutline } from '@mdi/js';
+  import { mdiAccountMusicOutline, mdiChevronDown } from '@mdi/js';
   import { Button, Card } from 'm3-svelte';
   import type { Video } from './api/vevo';
   import Icon from './Icon.svelte';
@@ -8,6 +8,8 @@
   import { dateLabel, durationLabel, webLink, type Fact } from './video-metadata';
 
   let { video }: { video: Video } = $props();
+  let streamsOpen = $state(false);
+  const streamsId = $props.id();
   const facts = $derived<Fact[]>([
     ['Duration', durationLabel(video.duration)], ['Genre', video.genre], ['Label', video.label],
     ['Added to Vevo', dateLabel(video.created)], ['ISRC', video.id],
@@ -61,14 +63,20 @@
 
   {#if media.length}
     <Card variant="filled">
-      <details>
-        <summary>Streams and captions</summary>
-        <ul>
-          {#each media as link}
-            <li><Button variant="outlined" href={link.url} target="_blank" rel="noreferrer">{link.label}</Button></li>
-          {/each}
-        </ul>
-      </details>
+      <Button variant="text" style="width: 100%; min-height: 48px; justify-content: space-between"
+        aria-expanded={streamsOpen} aria-controls={streamsId} onclick={() => { streamsOpen = !streamsOpen; }}>
+        Streams and captions
+        <span class="chevron" class:open={streamsOpen}><Icon path={mdiChevronDown} /></span>
+      </Button>
+      <div class="streams-panel" class:open={streamsOpen} id={streamsId} inert={!streamsOpen}>
+        <div class="clip">
+          <ul>
+            {#each media as link}
+              <li><Button variant="outlined" href={link.url} target="_blank" rel="noreferrer">{link.label}</Button></li>
+            {/each}
+          </ul>
+        </div>
+      </div>
     </Card>
   {/if}
 </div>
@@ -82,7 +90,16 @@
   .artist-name small { display: block; text-transform: capitalize; color: var(--muted); font-size: .75rem; }
   .portrait { display: grid; place-items: center; position: relative; width: 44px; height: 44px; flex: none; overflow: hidden; background: var(--surface); color: var(--primary); border-radius: 50%; }
   .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  summary { cursor: pointer; padding: .5rem 0; font-weight: 600; }
+  .chevron { display: inline-flex; }
+  .chevron.open { transform: rotate(180deg); }
+  .streams-panel { display: grid; grid-template-rows: 0fr; }
+  .streams-panel.open { grid-template-rows: 1fr; }
+  .clip { min-height: 0; overflow: hidden; }
+  .clip ul { padding: .5rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    .chevron { transition: transform .2s ease; }
+    .streams-panel { transition: grid-template-rows .2s ease; }
+  }
   h2 { margin: .3rem 0 .75rem; font-size: 1.25rem; }
   h3 { font-size: 1rem; margin: 1rem 0 0; border-top: 1px solid var(--outline); padding-top: .875rem; }
 </style>

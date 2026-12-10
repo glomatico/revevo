@@ -33,7 +33,8 @@
     event.preventDefault();
     const term = query.trim();
     if (!term) { form?.querySelector('input')?.focus(); return; }
-    await goto(`/search/${encodeURIComponent(term)}`);
+    const artistSearch = page.route.id === '/search/[query]' && page.url.searchParams.get('t') === 'artists';
+    await goto(`/search/${encodeURIComponent(term)}${artistSearch ? '?t=artists' : ''}`);
     expanded = false;
   }
 </script>
@@ -51,7 +52,7 @@
 
     {#if !compact.current || expanded}
       <form role="search" bind:this={form} onsubmit={search}>
-        <TextFieldOutlined type="search" label="Search" bind:value={query} required />
+        <TextFieldOutlined type="search" label="Search" aria-label="Search" placeholder="Search" bind:value={query} required />
         <Button variant="text" iconType="full" type="submit" aria-label="Search"><Icon path={mdiMagnify} /></Button>
       </form>
     {/if}
@@ -77,8 +78,10 @@
   nav.compact.expanded { grid-template-columns: auto minmax(0, 1fr); }
   .brand { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; font-size: 1.6rem; font-weight: 700; text-decoration: none; letter-spacing: -.04em; }
   .actions { justify-self: end; display: flex; gap: .25rem; }
-  form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem; --m3v-background: var(--container); }
+  form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem; --m3-field-outlined-shape: var(--m3-shape-full); }
   form > :global(:first-child) { min-width: 0; }
+  form :global(label) { display: none; }
+  form :global(input::placeholder) { color: var(--muted); opacity: 1; }
   @media (prefers-reduced-motion: no-preference) {
     .compact.expanded form { animation: reveal-search .2s ease-out; }
     @keyframes reveal-search { from { opacity: 0; translate: .5rem 0; } }

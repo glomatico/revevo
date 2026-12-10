@@ -42,7 +42,7 @@
 <div class="watch" class:theater={desktop.current && theater}>
   <section class="video-column" aria-label="Video">
     {#await details}
-      <div class="loading player-placeholder"><LoadingSpinner label="Loading video" /></div>
+      <div class="stage player-placeholder"><LoadingSpinner label="Loading video" /></div>
     {:then video}
       {#if video && !(video.explicit && $preferences.hideExplicit)}
         {#key video.id}
@@ -53,10 +53,10 @@
           <div class="metadata"><VideoDetails {video} /></div>
         {/key}
       {:else}
-        <h1>Video unavailable</h1>
+        <h1 class="stage">Video unavailable</h1>
       {/if}
     {:catch error}
-      <p role="alert">Couldn’t load video: {error.message}</p>
+      <p class="stage" role="alert">Couldn’t load video: {error.message}</p>
     {/await}
   </section>
   <aside aria-label="Play queue">
@@ -76,13 +76,18 @@
   .watch { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(16rem, 1fr); gap: 2rem; }
   .eyebrow { margin: 0; font-size: .8125rem; font-weight: 600; letter-spacing: .04em; color: var(--primary); }
   aside h2 { margin: .2rem 0 1rem; }
-  .loading { display: grid; place-items: center; min-height: 64px; }
-  .player-placeholder { aspect-ratio: 16 / 9; background: var(--container); border-radius: var(--card-shape); }
+  .player-placeholder {
+    display: grid; place-items: center; width: 100%; height: var(--watch-player-height, auto);
+    aspect-ratio: 16 / 9; background: #080809; border-radius: var(--watch-player-radius, var(--card-shape));
+  }
   @media (min-width: 960px) {
     :global(main:has(.watch.theater)) { max-width: none; padding-inline: 0; padding-top: 0; }
-    .watch.theater { grid-template-columns: minmax(1rem, 1fr) minmax(0, 52rem) minmax(16rem, 24rem) minmax(1rem, 1fr); column-gap: 0; row-gap: 1rem; }
+    .watch.theater {
+      --watch-player-height: min(77dvh, 56.25vw); --watch-player-radius: 0px;
+      grid-template-columns: minmax(1rem, 1fr) minmax(0, 52rem) minmax(16rem, 24rem) minmax(1rem, 1fr); column-gap: 0; row-gap: 1rem;
+    }
     .theater .video-column { display: contents; }
-    .theater .stage, .theater .player-placeholder { grid-column: 1 / -1; }
+    .theater .stage { grid-column: 1 / -1; }
     .theater .metadata { grid-column: 2; padding-right: 2rem; }
     .theater aside { grid-column: 3; }
   }

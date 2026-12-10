@@ -55,18 +55,18 @@
 
 {#if source}
   {#key source}
-    <media-player bind:this={player} class:theater title={video.title} src={playerSource} view-type="video" playsinline crossorigin="anonymous"
+    <media-player bind:this={player} title={video.title} src={playerSource} view-type="video" playsinline crossorigin="anonymous"
       autoplay={!$preferences.disableAutoplay} onprovider-change={configureProvider}
       storage={playerStorage} {volume} {muted} onvolume-change={rememberVolume}
       onmedia-text-track-change-request={rememberCaptions}
       onerror={() => { if (source) source = sources[sources.indexOf(source) + 1]; }}
       onended={() => { if (canAdvance && !$preferences.disableAutoplay) onnext(); }}>
       <media-provider>
-        <span class="buffering"><LoadingSpinner label="Buffering video" /></span>
         {#if video.captions?.vtt?.url}
           <track kind="captions" src={video.captions.vtt.url} srclang="en" label="English" default={enableCaptions} />
         {/if}
       </media-provider>
+      <span class="buffering"><LoadingSpinner label="Buffering video" /></span>
       <media-captions class="vds-captions"></media-captions>
       <media-controls hide-on-mouse-leave>
         <div class="controls">
@@ -109,16 +109,15 @@
 
 <style>
   media-player {
-    display: flex; aspect-ratio: 16 / 9; overflow: hidden;
-    border-radius: var(--card-shape); background: #080809;
+    display: flex; width: 100%; height: var(--watch-player-height, auto); aspect-ratio: 16 / 9; overflow: hidden;
+    border-radius: var(--watch-player-radius, var(--card-shape)); background: #080809;
     --media-cue-font-size: clamp(.9rem, 2.5vw, 2rem);
   }
-  media-player.theater:not(:global([data-fullscreen])) { height: min(77dvh, 56.25vw); aspect-ratio: auto; border-radius: 0; }
   media-player:global([data-fullscreen]) { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
   media-provider { height: 100%; min-height: 0; }
   media-provider :global(video) { height: 100%; object-fit: contain; }
   .buffering { display: none; position: absolute; inset: 0; place-items: center; pointer-events: none; z-index: 1; }
-  media-player:global([data-buffering]) .buffering { display: grid; }
+  media-player:not(:global([data-can-play])) .buffering, media-player:global([data-buffering]) .buffering { display: grid; }
   .vds-captions { bottom: .5rem; }
   media-player:global([data-controls]) .vds-captions { bottom: 6rem; }
   media-controls { display: block; container-type: inline-size; position: absolute; inset: auto 0 0; z-index: 2; opacity: 0; visibility: hidden; transition: opacity .16s, visibility .16s; }

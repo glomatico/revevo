@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getAbortSignal } from 'svelte';
   import { page } from '$app/state';
-  import { Select } from 'm3-svelte';
+  import { SelectOutlined } from 'm3-svelte';
   import { createArtistVideos, sortArtistVideos, type ArtistSort } from '#lib/artist-videos.ts';
   import { preferences } from '#lib/preferences.ts';
   import PageTail from '#lib/PageTail.svelte';
@@ -31,7 +31,7 @@
   </header>
   <div class="video-heading">
     <h2>Music videos</h2>
-    <Select label="Sort by" {options} bind:value={sort} />
+    <SelectOutlined label="Sort by" {options} bind:value={sort} />
   </div>
   <VideoCards {videos} />
   {#if $pages.complete && !$pages.videos.length}<p>No videos available.</p>{/if}
