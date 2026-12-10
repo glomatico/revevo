@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getAbortSignal, onDestroy } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
+  import { LinearProgress } from 'm3-svelte';
   import { page } from '$app/state';
   import { afterNavigate, goto } from '$app/navigation';
   import { getVideo } from '#lib/api/vevo.ts';
@@ -70,7 +71,16 @@
         {:else}{$pages.firstPage.title}{/if}
       </h2>
       {#if playlist && position >= 0}
-        <p class="queue-position">Video {(position + 1).toLocaleString()}{queueTotal != null ? ` of ${queueTotal.toLocaleString()}` : ''}</p>
+        {@const current = position + 1}
+        {@const positionLabel = `Video ${current.toLocaleString()}${queueTotal != null ? ` of ${queueTotal.toLocaleString()}` : ''}`}
+        <div class="queue-position">
+          <span>{positionLabel}</span>
+          {#if queueTotal != null && queueTotal >= current}
+            <div aria-hidden="true">
+              <LinearProgress height={3} percent={100 * current / queueTotal} aria-label={positionLabel} />
+            </div>
+          {/if}
+        </div>
       {/if}
     {:else if $pages.loading}
       <LoadingSpinner label="Loading queue" />
@@ -86,7 +96,8 @@
   .eyebrow { margin: 0; font-size: .8125rem; font-weight: 600; letter-spacing: .04em; color: var(--primary); }
   aside h2 { margin: .2rem 0; }
   aside h2 a { color: inherit; }
-  .queue-position { margin: 0 0 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .queue-position { display: grid; gap: .375rem; margin: 0 0 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { .queue-position { --m3-easing-fast: 0s; } }
   .player-placeholder {
     display: grid; place-items: center; width: 100%; max-height: var(--watch-player-max-height, none);
     aspect-ratio: 16 / 9; background: #080809; border-radius: var(--watch-player-radius, var(--card-shape));
