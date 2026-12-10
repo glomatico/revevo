@@ -23,8 +23,8 @@
   let canAdvance = $derived((position >= 0 && position + 1 < $pages.videos.length) || (!$pages.complete && !$pages.error));
   let active = true;
   const desktop = new MediaQuery('(min-width: 960px)');
-  let theater = $state(false);
-  $effect(() => { if (!desktop.current) theater = false; });
+  let desktopTheater = $state(false);
+  const theater = $derived(!desktop.current || desktopTheater);
   $effect(() => {
     const session = queue;
     return () => session.dispose();
@@ -39,7 +39,7 @@
   }
 </script>
 
-<div class="watch" class:theater={desktop.current && theater}>
+<div class="watch" class:theater>
   <section class="video-column" aria-label="Video">
     {#await details}
       <div class="stage player-placeholder"><LoadingSpinner label="Loading video" /></div>
@@ -47,8 +47,8 @@
       {#if video && !(video.explicit && $preferences.hideExplicit)}
         {#key video.id}
           <div class="stage">
-            <VideoPlayer {video} {canAdvance} onnext={advance} theater={desktop.current && theater}
-              ontoggleTheater={desktop.current ? () => { theater = !theater; } : undefined} />
+            <VideoPlayer {video} {canAdvance} onnext={advance} {theater}
+              ontoggleTheater={desktop.current ? () => { desktopTheater = !desktopTheater; } : undefined} />
           </div>
           <div class="metadata"><VideoDetails {video} /></div>
         {/key}
@@ -77,19 +77,22 @@
   .eyebrow { margin: 0; font-size: .8125rem; font-weight: 600; letter-spacing: .04em; color: var(--primary); }
   aside h2 { margin: .2rem 0 1rem; }
   .player-placeholder {
-    display: grid; place-items: center; width: 100%; height: var(--watch-player-height, auto);
+    display: grid; place-items: center; width: 100%; max-height: var(--watch-player-max-height, none);
     aspect-ratio: 16 / 9; background: #080809; border-radius: var(--watch-player-radius, var(--card-shape));
   }
+  :global(main:has(.watch.theater)) { max-width: none; padding-inline: 0; padding-top: 0; }
+  .watch.theater { --watch-player-max-height: 77dvh; --watch-player-radius: 0px; gap: 1rem 0; }
+  .theater .video-column { display: contents; }
+  .theater .stage { grid-column: 1 / -1; }
   @media (min-width: 960px) {
-    :global(main:has(.watch.theater)) { max-width: none; padding-inline: 0; padding-top: 0; }
     .watch.theater {
-      --watch-player-height: min(77dvh, 56.25vw); --watch-player-radius: 0px;
-      grid-template-columns: minmax(1rem, 1fr) minmax(0, 52rem) minmax(16rem, 24rem) minmax(1rem, 1fr); column-gap: 0; row-gap: 1rem;
+      grid-template-columns: minmax(1rem, 1fr) minmax(0, 52rem) minmax(16rem, 24rem) minmax(1rem, 1fr);
     }
-    .theater .video-column { display: contents; }
-    .theater .stage { grid-column: 1 / -1; }
     .theater .metadata { grid-column: 2; padding-right: 2rem; }
     .theater aside { grid-column: 3; }
   }
-  @media (max-width: 52rem) { .watch { grid-template-columns: minmax(0, 1fr); } }
+  @media (width < 960px) {
+    .watch { grid-template-columns: minmax(0, 1fr); }
+    .metadata, aside { min-width: 0; margin-inline: clamp(1rem, 4vw, 3rem); }
+  }
 </style>

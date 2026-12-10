@@ -126,11 +126,11 @@
 
 <style>
   media-player {
-    display: flex; width: 100%; height: var(--watch-player-height, auto); aspect-ratio: 16 / 9; overflow: hidden;
+    display: flex; width: 100%; max-height: var(--watch-player-max-height, none); aspect-ratio: 16 / 9; overflow: hidden;
     border-radius: var(--watch-player-radius, var(--card-shape)); background: #080809;
     --media-cue-font-size: clamp(.9rem, 2.5vw, 2rem);
   }
-  media-player:global([data-fullscreen]) { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+  media-player:global([data-fullscreen]) { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; }
   media-provider { height: 100%; min-height: 0; }
   media-provider :global(video) { height: 100%; object-fit: contain; }
   .buffering { display: none; position: absolute; inset: 0; place-items: center; pointer-events: none; z-index: 1; }
