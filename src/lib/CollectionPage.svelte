@@ -38,7 +38,7 @@
 {#if playlist && correctRoute}
   <header>
     {#if playlist.thumbnail}<img src={playlist.thumbnail} alt="" />{/if}
-    <div>
+    <div class="identity">
       <h1>{playlist.title}</h1>
       <p class="supporting">{playlist.itemsCount.toLocaleString()} {playlist.type === 'video' ? 'video' : 'playlist'}{playlist.itemsCount === 1 ? '' : 's'}</p>
       <div class="actions">
@@ -61,8 +61,16 @@
 
 <style>
   header { display: flex; align-items: center; gap: 1.5rem; }
+  .identity { flex: 1; min-width: 0; }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
-  img { width: min(32%, 16rem); aspect-ratio: 16/9; object-fit: cover; border-radius: var(--card-shape); }
+  img { flex: none; width: min(32%, 16rem); aspect-ratio: 16/9; object-fit: cover; border-radius: var(--card-shape); }
   h1, p { margin: .35rem 0; overflow-wrap: anywhere; }
-  @media (max-width: 34rem) { header { display: grid; gap: .5rem; } img { width: min(100%, 20rem); } }
+  @media (max-width: 40rem) {
+    header { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1rem; text-align: center; }
+    img { width: min(100%, 20rem); }
+    .identity { width: 100%; }
+    h1 { font-size: clamp(1.5rem, 6vw, 2rem); }
+    .actions { justify-content: center; }
+    .actions > :global(button), .actions > :global(a) { min-height: 44px; }
+  }
 </style>
