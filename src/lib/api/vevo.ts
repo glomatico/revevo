@@ -10,10 +10,21 @@ export interface VideoCard {
 }
 
 export interface Video extends VideoCard {
+  artists: { role: string; artist: { name: string; thumbnail: string | null } | null }[];
   explicit: boolean;
+  lyricVideo: boolean;
+  unavailable: boolean;
+  created: string | null;
+  duration: number;
+  genre: string | null;
+  label: string | null;
+  copyright: string | null;
+  copyrightYear: number | null;
+  viewCounts: { total: number; day: number; week: number; month: number | null } | null;
   hls: string | null;
+  dash: string | null;
   mp4: { quality: string; url: string }[] | null;
-  captions: { vtt: { url: string } | null } | null;
+  captions: Record<'vtt' | 'srt' | 'ttml', { url: string } | null> | null;
 }
 
 export interface VideoPage {
@@ -59,7 +70,10 @@ export async function getFeatured(explicit: boolean, signal: AbortSignal) {
 export async function getVideo(id: string, signal: AbortSignal) {
   const data = await request<{ video: Video | null }>(
     `query Video($id: String!) { video(id: $id) {
-      ${cardFields} explicit hls mp4 { quality url } captions { vtt { url } }
+      id title thumbnail artists { role artist { name thumbnail } }
+      explicit lyricVideo unavailable created duration genre label copyright copyrightYear
+      viewCounts { total day week month }
+      hls dash mp4 { quality url } captions { vtt { url } srt { url } ttml { url } }
     } }`, { id }, signal
   );
   return data.video;
