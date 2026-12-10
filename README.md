@@ -26,6 +26,7 @@
 - **Sharing and embeds** — Share video, artist, playlist, and section links. Video links include rich previews, and the Share dialog provides iframe embed code.
 - **Responsive design** — A grayscale Material Design 3 interface with System, Dark, and Light themes, mobile layouts, and keyboard-accessible controls.
 - **Saved preferences** — Remember playback quality, volume, captions, explicit filtering, autoplay, theme, and download defaults.
+- **Country availability** — Show a clear notice and retry option when Vevo returns a regionally empty catalog. See [how availability is checked](docs/availability.md).
 
 ## Downloads
 

@@ -9,6 +9,7 @@
   import { downloadPrompt } from '#lib/download-prompt.ts';
   import { preferences } from '#lib/preferences.ts';
   import { page } from '$app/state';
+  import VevoAvailability from '#lib/VevoAvailability.svelte';
   let { children } = $props();
   const embedded = $derived(page.route.id === '/embed/[id]');
   $effect(() => { document.documentElement.dataset.theme = $preferences.theme; });
@@ -17,11 +18,11 @@
 
 <svelte:head><title>Revevo</title></svelte:head>
 {#if embedded}
-  <main id="main" class="embed">{@render children()}</main>
+  <main id="main" class="embed"><VevoAvailability embedded>{@render children()}</VevoAvailability></main>
 {:else}
   <a href="#main" class="skip">Skip to content</a>
   <TopBar />
-  <main id="main">{@render children()}</main>
+  <main id="main"><VevoAvailability>{@render children()}</VevoAvailability></main>
   {#if $downloadPrompt}
     {#key $downloadPrompt}<DownloadOptionsDialog video={$downloadPrompt.video} initial={$downloadPrompt.options} />{/key}
   {/if}
