@@ -42,7 +42,7 @@
   .caption { min-width: 0; padding: .65rem .875rem; }
   a { color: inherit; text-decoration: none; }
   .title-slot { display: flex; align-items: center; height: 2.6em; line-height: 1.3; }
-  .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 650; }
+  .title { display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 650; }
   .title::after { content: ''; position: absolute; inset: 0; }
   .artists { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: .875rem; min-height: 1.5em; }
   .artists a { position: relative; z-index: 1; }

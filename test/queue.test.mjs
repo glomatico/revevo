@@ -3,7 +3,7 @@ import test from 'node:test';
 import { get } from 'svelte/store';
 import { createVideoPages } from '../src/lib/api/video-pages.ts';
 import { createPlayQueue } from '../src/lib/play-queue.ts';
-import { streamUrls } from '../src/lib/playback.ts';
+import { mp4QualitySources, streamUrls } from '../src/lib/playback.ts';
 
 test('a response arriving after cancellation cannot publish stale videos', async () => {
   const controller = new AbortController();
@@ -61,4 +61,17 @@ test('playback falls back to the other format and keeps unfamiliar MP4 qualities
   assert.deepEqual(streamUrls({ hls: 'video.m3u8', mp4 }, 'mp4'), ['high.mp4', 'video.m3u8']);
   assert.deepEqual(streamUrls({ hls: null, mp4: mp4.slice(0, 1) }, 'hls'), ['mobile.mp4']);
   assert.deepEqual(streamUrls({ hls: 'video.m3u8', mp4: [] }, 'mp4'), ['video.m3u8']);
+});
+
+test('MP4 quality selection keeps every usable stream, even without dimensions', () => {
+  const preferred = 'https://example.com/video_1280x720_h264.mp4?token=token';
+  const mp4 = [
+    { quality: 'mobile', url: 'https://example.com/mobile.mp4' },
+    { quality: 'high', url: preferred },
+    { quality: 'empty', url: '' }
+  ];
+  assert.deepEqual(mp4QualitySources({ mp4 }, preferred), [
+    { id: 'high', src: preferred, type: 'video/mp4', width: 1280, height: 720 },
+    { id: 'mobile', src: mp4[0].url, type: 'video/mp4', width: 0, height: 0 }
+  ]);
 });

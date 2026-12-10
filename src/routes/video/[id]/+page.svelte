@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getAbortSignal, onDestroy } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { getVideo } from '#lib/api/vevo.ts';
@@ -21,6 +22,9 @@
   let position = $derived($pages.videos.findIndex(video => video.id === id));
   let canAdvance = $derived((position >= 0 && position + 1 < $pages.videos.length) || (!$pages.complete && !$pages.error));
   let active = true;
+  const desktop = new MediaQuery('(min-width: 960px)');
+  let theater = $state(false);
+  $effect(() => { if (!desktop.current) theater = false; });
   $effect(() => {
     const session = queue;
     return () => session.dispose();
@@ -35,15 +39,18 @@
   }
 </script>
 
-<div class="watch">
-  <section aria-label="Video">
+<div class="watch" class:theater={desktop.current && theater}>
+  <section class="video-column" aria-label="Video">
     {#await details}
       <div class="loading player-placeholder"><LoadingSpinner label="Loading video" /></div>
     {:then video}
       {#if video && !(video.explicit && $preferences.hideExplicit)}
         {#key video.id}
-          <VideoPlayer {video} {canAdvance} onnext={advance} />
-          <VideoDetails {video} />
+          <div class="stage">
+            <VideoPlayer {video} {canAdvance} onnext={advance} theater={desktop.current && theater}
+              ontoggleTheater={desktop.current ? () => { theater = !theater; } : undefined} />
+          </div>
+          <div class="metadata"><VideoDetails {video} /></div>
         {/key}
       {:else}
         <h1>Video unavailable</h1>
@@ -77,5 +84,13 @@
   aside h2 { margin: .2rem 0 1rem; }
   .loading { display: grid; place-items: center; min-height: 64px; }
   .player-placeholder { aspect-ratio: 16 / 9; background: var(--container); border-radius: var(--card-shape); }
+  @media (min-width: 960px) {
+    :global(main:has(.watch.theater)) { max-width: none; padding-inline: 0; padding-top: 0; }
+    .watch.theater { grid-template-columns: minmax(1rem, 1fr) minmax(0, 52rem) minmax(16rem, 24rem) minmax(1rem, 1fr); column-gap: 0; row-gap: 1rem; }
+    .theater .video-column { display: contents; }
+    .theater .stage, .theater .player-placeholder { grid-column: 1 / -1; }
+    .theater .metadata { grid-column: 2; padding-right: 2rem; }
+    .theater aside { grid-column: 3; }
+  }
   @media (max-width: 52rem) { .watch { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -5,20 +5,22 @@
   import 'vidstack/player/styles/default/captions.css';
   import { isHLSProvider, type MediaProviderChangeEvent, type MediaTextTrackChangeRequestEvent } from 'vidstack';
   import type { MediaPlayerElement } from 'vidstack/elements';
-  import { mdiPlay, mdiPause, mdiVolumeHigh, mdiVolumeOff, mdiClosedCaptionOutline, mdiFullscreen, mdiFullscreenExit, mdiSkipNext, mdiTune } from '@mdi/js';
-  import { streamUrls } from './playback';
+  import { mdiPlay, mdiPause, mdiVolumeHigh, mdiVolumeOff, mdiClosedCaptionOutline, mdiFullscreen, mdiFullscreenExit, mdiSkipNext, mdiTune, mdiRectangleOutline } from '@mdi/js';
+  import { Button } from 'm3-svelte';
+  import { mp4QualitySources, streamUrls } from './playback';
   import type { Video } from './api/vevo';
   import { preferences } from './preferences';
   import LoadingSpinner from './LoadingSpinner.svelte';
+  import PlayerOptions from './PlayerOptions.svelte';
 
-  let { video, canAdvance, onnext }: {
-    video: Video; canAdvance: boolean; onnext: () => void;
+  let { video, canAdvance, onnext, theater, ontoggleTheater }: {
+    video: Video; canAdvance: boolean; onnext: () => void; theater: boolean; ontoggleTheater?: () => void;
   } = $props();
   let playbackMethod = $derived($preferences.playbackMethod);
   let sources = $derived(streamUrls(video, playbackMethod));
   let source = $derived<string | undefined>(sources[0]);
+  let playerSource = $derived(source && source !== video.hls ? mp4QualitySources(video, source) : source);
   let player = $state<MediaPlayerElement>();
-  let rate = $state(1);
   let enableCaptions = $derived($preferences.enableCaptions);
   $effect(() => {
     const mode = enableCaptions ? 'showing' : 'disabled';
@@ -41,10 +43,9 @@
 
 {#if source}
   {#key source}
-    <media-player bind:this={player} title={video.title} src={source} view-type="video" playsinline crossorigin="anonymous"
+    <media-player bind:this={player} class:theater title={video.title} src={playerSource} view-type="video" playsinline crossorigin="anonymous"
       autoplay={!$preferences.disableAutoplay} onprovider-change={configureProvider}
       onmedia-text-track-change-request={rememberCaptions}
-      onrate-change={() => { rate = player?.playbackRate ?? 1; }}
       onerror={() => { if (source) source = sources[sources.indexOf(source) + 1]; }}
       onended={() => { if (canAdvance && !$preferences.disableAutoplay) onnext(); }}>
       <media-provider>
@@ -54,27 +55,31 @@
         {/if}
       </media-provider>
       <media-captions class="vds-captions"></media-captions>
-      <div class="controls">
-        <media-time-slider aria-label="Seek" class="slider"><span class="rail"></span></media-time-slider>
-        <div class="row">
-          <media-play-button class="control primary">{@render icon(mdiPlay, 'off')}{@render icon(mdiPause, 'on')}</media-play-button>
-          <button type="button" class="control" aria-label="Next video" disabled={!canAdvance} onclick={onnext}>{@render icon(mdiSkipNext)}</button>
-          <media-mute-button class="control">{@render icon(mdiVolumeHigh, 'on')}{@render icon(mdiVolumeOff, 'off')}</media-mute-button>
-          <span class="time"><media-time type="current"></media-time> / <media-time type="duration"></media-time></span>
-          {#if video.captions?.vtt?.url}<media-caption-button class="control">{@render icon(mdiClosedCaptionOutline)}</media-caption-button>{/if}
-          <button type="button" class="control" popovertarget="player-options" aria-label="Player settings">{@render icon(mdiTune)}</button>
-          <div popover="auto" id="player-options">
-            <label>Playback speed
-              <select value={rate} onchange={event => { if (player) player.playbackRate = Number(event.currentTarget.value); }}>
-                {#each [0.5, 0.75, 1, 1.25, 1.5, 2] as speed}<option value={speed}>{speed}×</option>{/each}
-              </select>
-            </label>
-            <span>Volume</span>
-            <media-volume-slider aria-label="Volume" class="slider"><span class="rail"></span></media-volume-slider>
+      <media-controls hide-on-mouse-leave>
+        <div class="controls">
+          <media-time-slider aria-label="Seek" class="slider"><span class="rail"></span></media-time-slider>
+          <div class="row">
+            <media-play-button class="control primary">{@render icon(mdiPlay, 'off')}{@render icon(mdiPause, 'on')}</media-play-button>
+            <Button variant="text" iconType="full" aria-label="Next video" disabled={!canAdvance} onclick={onnext}>{@render icon(mdiSkipNext)}</Button>
+            <media-mute-button class="control">{@render icon(mdiVolumeHigh, 'on')}{@render icon(mdiVolumeOff, 'off')}</media-mute-button>
+            <media-volume-slider aria-label="Volume" class="slider volume"><span class="rail"></span></media-volume-slider>
+            <span class="time"><media-time type="current"></media-time> / <media-time type="duration"></media-time></span>
+            {#if video.captions?.vtt?.url}<media-caption-button class="control">{@render icon(mdiClosedCaptionOutline)}</media-caption-button>{/if}
+            <Button variant="text" iconType="full" type="button" popovertarget="player-options" aria-label="Player settings">{@render icon(mdiTune)}</Button>
+            <div popover="auto" id="player-options" ontoggle={event => {
+              if (event.newState === 'open') player?.controls.pause();
+              else player?.controls.resume();
+            }}>
+              {#if player}<PlayerOptions {player} />{/if}
+            </div>
+            {#if ontoggleTheater}
+              <span class="theater-button"><Button variant="text" iconType="full" aria-label="Theater mode" aria-pressed={theater}
+                title={theater ? 'Exit theater mode' : 'Theater mode'} onclick={ontoggleTheater}>{@render icon(mdiRectangleOutline)}</Button></span>
+            {/if}
+            <media-fullscreen-button class="control">{@render icon(mdiFullscreen, 'off')}{@render icon(mdiFullscreenExit, 'on')}</media-fullscreen-button>
           </div>
-          <media-fullscreen-button class="control">{@render icon(mdiFullscreen, 'off')}{@render icon(mdiFullscreenExit, 'on')}</media-fullscreen-button>
         </div>
-      </div>
+      </media-controls>
     </media-player>
   {/key}
 {:else}
@@ -83,19 +88,27 @@
 
 <style>
   media-player {
-    display: flex; flex-direction: column; aspect-ratio: unset; overflow: hidden;
+    display: flex; aspect-ratio: 16 / 9; overflow: hidden;
     border-radius: var(--card-shape); background: #080809;
     --media-cue-font-size: clamp(.9rem, 2.5vw, 2rem);
   }
-  media-provider { aspect-ratio: 16/9; flex: 1; min-height: 0; }
+  media-player.theater:not(:global([data-fullscreen])) { height: min(77dvh, 56.25vw); aspect-ratio: auto; border-radius: 0; }
+  media-player:global([data-fullscreen]) { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+  media-provider { height: 100%; min-height: 0; }
+  media-provider :global(video) { height: 100%; object-fit: contain; }
   .buffering { display: none; position: absolute; inset: 0; place-items: center; pointer-events: none; z-index: 1; }
   media-player:global([data-buffering]) .buffering { display: grid; }
-  .vds-captions { bottom: 6rem; }
-  .controls { width: 100%; padding: 0 .75rem .65rem; background: var(--container); color: var(--on-surface); cursor: auto; }
-  .row { display: flex; gap: .25rem; align-items: center; }
+  .vds-captions { bottom: .5rem; }
+  media-player:global([data-controls]) .vds-captions { bottom: 6rem; }
+  media-controls { display: block; position: absolute; inset: auto 0 0; z-index: 2; opacity: 0; visibility: hidden; transition: opacity .16s, visibility .16s; }
+  media-controls:global([data-visible]), media-player:global([data-paused]) media-controls,
+  media-controls:has(:popover-open) { opacity: 1; visibility: visible; }
+  .controls { pointer-events: auto; padding: 0 .65rem .35rem; background: color-mix(in srgb, var(--container) 94%, transparent); color: var(--on-surface); cursor: auto; }
+  .row { display: flex; flex-wrap: wrap; gap: .2rem; align-items: center; }
+  .volume { width: clamp(3rem, 6vw, 6rem); }
+  media-player:global([data-fullscreen]) .theater-button { display: none; }
   .control { border-radius: 50%; background: transparent; color: inherit; padding: 0; display: grid; place-items: center; cursor: pointer; width: 48px; height: 48px; flex: none; }
   .control:hover, media-caption-button:global([data-active]) { background: color-mix(in srgb, var(--primary) 16%, var(--container)); }
-  .control:disabled { opacity: .4; cursor: default; }
   .primary { background: var(--primary); color: var(--on-primary); }
   .primary:hover { background: color-mix(in srgb, var(--primary) 90%, var(--on-primary)); }
   .time { flex: 1; font-variant-numeric: tabular-nums; font-size: .875rem; white-space: nowrap; }
@@ -104,15 +117,16 @@
   @supports (position-area: top) {
     #player-options { position-area: top span-left; justify-self: end; margin: 0 0 .5rem; }
   }
-  #player-options label { display: flex; gap: 1rem; align-items: center; margin-bottom: .5rem; }
-  select { padding: .5rem; min-height: 48px; color: inherit; background: var(--surface); border: 1px solid var(--outline); border-radius: .5rem; }
   .rail { position: relative; width: 100%; height: .4rem; border-radius: 1rem; background: linear-gradient(to right, var(--primary) var(--slider-fill, 0%), var(--outline) 0); }
   .rail::after { content: ''; position: absolute; left: clamp(0px, var(--slider-fill, 0%), calc(100% - 4px)); top: 50%; translate: 0 -50%; width: 4px; height: 1.25rem; background: var(--primary); border-radius: 1rem; }
   media-play-button:global([data-paused]) .on, media-play-button:not(:global([data-paused])) .off,
   media-mute-button:global([data-muted]) .on, media-mute-button:not(:global([data-muted])) .off,
   media-fullscreen-button:global([data-active]) .off, media-fullscreen-button:not(:global([data-active])) .on { display: none; }
   @media (max-width: 42rem) {
-    .row { flex-wrap: wrap; }
+    .control { width: 40px; height: 44px; }
+    .row { gap: 0; }
+    media-time-slider { height: 32px; }
     .controls { padding-inline: .25rem; }
   }
+  @media (prefers-reduced-motion: reduce) { media-controls { transition: none; } }
 </style>
