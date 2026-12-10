@@ -128,7 +128,7 @@
   media-player {
     display: flex; width: 100%; max-height: var(--watch-player-max-height, none); aspect-ratio: 16 / 9; overflow: hidden;
     border-radius: var(--watch-player-radius, var(--card-shape)); background: #080809;
-    --media-cue-font-size: clamp(.9rem, 2.5vw, 2rem);
+    --media-cue-font-size: clamp(.75rem, min(var(--media-width, 0px) * .025, var(--media-height, 0px) * .045), 2rem);
   }
   media-player:global([data-fullscreen]) { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; }
   media-provider { height: 100%; min-height: 0; }
