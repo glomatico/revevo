@@ -6,16 +6,16 @@ export interface VideoCard {
   id: string;
   title: string;
   thumbnail: string | null;
+  explicit: boolean;
+  created: string | null;
+  duration: number;
   artists: { artist: { name: string } | null }[];
 }
 
 export interface Video extends VideoCard {
   artists: { role: string; artist: { name: string; thumbnail: string | null } | null }[];
-  explicit: boolean;
   lyricVideo: boolean;
   unavailable: boolean;
-  created: string | null;
-  duration: number;
   genre: string | null;
   label: string | null;
   copyright: string | null;
@@ -39,7 +39,7 @@ interface Collection {
   items: { video: VideoCard | null }[];
 }
 
-const cardFields = 'id title thumbnail artists { artist { name } }';
+const cardFields = 'id title thumbnail explicit created duration artists { artist { name } }';
 
 async function request<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> {
   const response = await fetch(endpoint, {

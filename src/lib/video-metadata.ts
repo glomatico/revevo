@@ -1,5 +1,11 @@
 export type Fact = [label: string, value: string | number | boolean | null | undefined];
 
+export function isNewRelease(created: string | null, now = Date.now()) {
+  if (!created) return false;
+  const age = now - Date.parse(created);
+  return age >= 0 && age <= 14 * 24 * 60 * 60 * 1000;
+}
+
 export function durationLabel(milliseconds: number) {
   if (!Number.isFinite(milliseconds) || milliseconds < 0) return;
   const seconds = Math.floor(milliseconds / 1000);

@@ -1,17 +1,24 @@
 <script lang="ts">
   import type { VideoCard } from './api/vevo';
   import { videoHref } from './playback';
+  import { durationLabel, isNewRelease } from './video-metadata';
   import { Card } from 'm3-svelte';
   let { videos, playlist, current }: { videos: VideoCard[]; playlist?: string | null; current?: string } = $props();
 </script>
 
 <ul class:queue={!!current}>
   {#each videos as video}
+    {@const duration = durationLabel(video.duration)}
     <li class:current={video.id === current}>
       <Card variant="filled" style="padding: 0; height: 100%">
         <div class="card-content">
           <div class="art">
             {#if video.thumbnail}<img src={video.thumbnail} loading="lazy" alt="" />{/if}
+            <div class="badges">
+              {#if isNewRelease(video.created)}<small title="Added in the last 14 days">[NEW]</small>{/if}
+              {#if video.explicit}<small><abbr title="Explicit">[E]</abbr></small>{/if}
+            </div>
+            {#if duration}<small class="duration">{duration}</small>{/if}
             {#if video.id === current}<small class="now-playing">Now playing</small>{/if}
           </div>
           <div class="caption">
@@ -38,7 +45,11 @@
   li:has(.title:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: var(--m3-card-shape); }
   .art { position: relative; width: 100%; aspect-ratio: 16/9; background: var(--container); overflow: hidden; }
   img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .now-playing { position: absolute; bottom: .2rem; left: .2rem; padding: .1rem .35rem; background: var(--primary); color: var(--on-primary); border-radius: .4rem; font-size: .7rem; }
+  .art small { padding: .1rem .3rem; border-radius: .3rem; background: #161616e6; color: white; font-size: .7rem; font-weight: 600; }
+  .badges { position: absolute; top: .25rem; left: .25rem; display: flex; gap: .2rem; }
+  abbr { text-decoration: none; }
+  .duration { position: absolute; bottom: .25rem; right: .25rem; font-variant-numeric: tabular-nums; }
+  .art .now-playing { position: absolute; bottom: .25rem; left: .25rem; background: var(--primary); color: var(--on-primary); }
   .caption { min-width: 0; padding: .65rem .875rem; }
   a { color: inherit; text-decoration: none; }
   .title-slot { display: flex; align-items: center; height: 2.6em; line-height: 1.3; }
@@ -48,6 +59,9 @@
   .artists a { position: relative; z-index: 1; }
   .artists a:hover, .artists a:focus-visible { text-decoration: underline; color: var(--primary); }
   .queue { display: flex; flex-direction: column; gap: .5rem; }
-  .queue .card-content { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; padding-left: .5rem; }
+  .queue .card-content { display: grid; grid-template-columns: clamp(7.5rem, 38%, 10rem) minmax(0, 1fr); align-items: center; padding: .25rem 0 .25rem .5rem; }
   .queue .art { border-radius: .5rem; }
+  @media (orientation: landscape) {
+    ul:not(.queue) { grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
+  }
 </style>

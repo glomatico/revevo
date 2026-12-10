@@ -51,7 +51,7 @@
 
     {#if !compact.current || expanded}
       <form role="search" bind:this={form} onsubmit={search}>
-        <TextFieldOutlined type="search" label="Search music videos" bind:value={query} required />
+        <TextFieldOutlined type="search" label="Search" bind:value={query} required />
         <Button variant="text" iconType="full" type="submit" aria-label="Search"><Icon path={mdiMagnify} /></Button>
       </form>
     {/if}
