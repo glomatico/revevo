@@ -1,7 +1,6 @@
 <script lang="ts">
   import { mdiAccountMusicOutline } from '@mdi/js';
   import type { Video } from './api/vevo';
-  import CatalogDetails from './CatalogDetails.svelte';
   import Icon from './Icon.svelte';
   import VideoFacts from './VideoFacts.svelte';
   import { dateLabel, durationLabel, webLink, type Fact } from './video-metadata';
@@ -55,7 +54,6 @@
     {/if}
   </section>
 
-  <CatalogDetails id={video.id} />
   {#if media.length}
     <details class="info-panel">
       <summary>Streams and captions</summary>

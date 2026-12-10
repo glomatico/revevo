@@ -1,32 +1,53 @@
 <script lang="ts">
   import type { VideoCard } from './api/vevo';
   import { videoHref } from './playback';
+  import { Card } from 'm3-svelte';
   let { videos, playlist, current }: { videos: VideoCard[]; playlist?: string | null; current?: string } = $props();
 </script>
 
 <ul class:queue={!!current}>
   {#each videos as video}
-    <li>
-      <a href={videoHref(video.id, playlist)} aria-current={video.id === current ? 'page' : undefined}>
-        {#if video.thumbnail}<img src={video.thumbnail} loading="lazy" alt="" />{/if}
-        <span>
-          {#if video.id === current}<small class="now-playing">Now playing</small>{/if}
-          <strong>{video.title}</strong><small>{video.artists.map(({ artist }) => artist?.name).filter(Boolean).join(', ')}</small>
-        </span>
-      </a>
+    <li class:current={video.id === current}>
+      <Card variant="filled" style="padding: 0; height: 100%">
+        <div class="card-content">
+          <div class="art">
+            {#if video.thumbnail}<img src={video.thumbnail} loading="lazy" alt="" />{/if}
+            {#if video.id === current}<small class="now-playing">Now playing</small>{/if}
+          </div>
+          <div class="caption">
+            <div class="title-slot">
+              <a class="title" href={videoHref(video.id, playlist)} title={video.title} aria-current={video.id === current ? 'page' : undefined}>{video.title}</a>
+            </div>
+            <div class="artists">
+              {#each video.artists.filter(({ artist }) => artist?.name) as { artist }, index}
+                {#if artist}{#if index}, {/if}<a href={`/search/${encodeURIComponent(artist.name)}`}>{artist.name}</a>{/if}
+              {/each}
+            </div>
+          </div>
+        </div>
+      </Card>
     </li>
   {/each}
 </ul>
 
 <style>
   ul { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); list-style: none; padding: 0; }
-  a { display: flex; height: 100%; flex-direction: column; background: var(--container); border-radius: var(--card-shape); overflow: hidden; color: inherit; text-decoration: none; }
-  a:hover, a[aria-current] { background: color-mix(in srgb, var(--primary) 16%, var(--container)); }
-  img { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
-  span { padding: .85rem 1rem; }
-  small { display: block; color: var(--muted); }
-  .now-playing { color: var(--primary); font-weight: 600; }
+  li { min-width: 0; }
+  .card-content { height: 100%; position: relative; overflow: hidden; border-radius: inherit; }
+  .card-content:hover, .current .card-content { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+  li:has(.title:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: var(--m3-card-shape); }
+  .art { position: relative; width: 100%; aspect-ratio: 16/9; background: var(--container); overflow: hidden; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .now-playing { position: absolute; bottom: .2rem; left: .2rem; padding: .1rem .35rem; background: var(--primary); color: var(--on-primary); border-radius: .4rem; font-size: .7rem; }
+  .caption { min-width: 0; padding: .65rem .875rem; }
+  a { color: inherit; text-decoration: none; }
+  .title-slot { display: flex; align-items: center; height: 2.6em; line-height: 1.3; }
+  .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 650; }
+  .title::after { content: ''; position: absolute; inset: 0; }
+  .artists { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: .875rem; min-height: 1.5em; }
+  .artists a { position: relative; z-index: 1; }
+  .artists a:hover, .artists a:focus-visible { text-decoration: underline; color: var(--primary); }
   .queue { display: flex; flex-direction: column; gap: .5rem; }
-  .queue a { flex-direction: row; align-items: center; }
-  .queue img { width: 6rem; margin-left: .5rem; border-radius: .5rem; }
+  .queue .card-content { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; padding-left: .5rem; }
+  .queue .art { border-radius: .5rem; }
 </style>
