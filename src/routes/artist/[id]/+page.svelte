@@ -26,7 +26,7 @@
     {#if artist.thumbnail}<img src={artist.thumbnail} width="128" height="128" alt="" />{/if}
     <div>
       <h1>{artist.name}</h1>
-      <p>{artist.count.toLocaleString()} {artist.count === 1 ? 'video' : 'videos'}{#if artist.views != null} · {artist.views.toLocaleString()} views{/if}</p>
+      <p>{artist.count.toLocaleString()} {artist.count === 1 ? 'video' : 'videos'}{artist.views == null ? '' : ` · ${artist.views.toLocaleString()} views`}</p>
     </div>
   </header>
   <div class="video-heading">

@@ -28,8 +28,8 @@
               </a>
             </div>
             <div class="artists">
-              {#each video.artists.filter(({ artist }) => artist?.name) as { artist }, index}
-                {#if artist}{#if index}, {/if}<a href={`/artist/${encodeURIComponent(artist.id)}`}>{artist.name}</a>{/if}
+              {#each video.artists.flatMap(({ artist }) => artist?.name ? [artist] : []) as artist, index}
+                {index === 0 ? '' : ', '}<a href={`/artist/${encodeURIComponent(artist.id)}`}>{artist.name}</a>
               {/each}
             </div>
           </div>
