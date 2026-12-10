@@ -1,64 +1,93 @@
-# Revevo
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/vevo-white.svg">
+    <img src="docs/assets/vevo.svg" alt="Vevo logo" width="220">
+  </picture>
+</p>
 
-A music video streaming website that revives the old Vevo experience using their still active APIs.
+<h1 align="center">Revevo</h1>
 
-Although the official Vevo website shut down years ago, many parts of its backend remain online. Revevo bridges the gap by using those APIs to revive the classic Vevo experience, offering a vast library of high-quality music videos enriched with detailed metadata.
+<p align="center">The classic Vevo experience, rebuilt for the modern web.</p>
+
+---
+
+**Revevo** is a music video streaming website powered by Vevo's still-active APIs. Discover videos, explore artists and playlists, and watch or download music videos directly in your browser.
+
+**Visit:** <https://revevo.glomatico.me>
 
 ## Features
 
-- Home page sections powered by Vevo's TV GraphQL API.
-- Search for videos, artists, and playlists.
-- Artist and playlist pages with infinite scrolling.
-- Video playback with HLS/MP4 fallback, captions, and continuous play queues.
-- Download support with metadata and captions packaged into MKV files.
-- Settings for playback method, captions, explicit filtering, and autoplay.
+- **Discover and search** — Browse curated homepage sections and popular videos, or search for videos, artists, and playlists.
+- **Artists and collections** — Explore paginated artist, playlist, and section pages, sort artist videos, and start artist mixes.
+- **Adaptive playback** — HLS and MP4 playback with automatic fallback, quality selection, playback speed, captions, theater mode, and fullscreen.
+- **Continuous queues** — Follow a playlist or artist mix, skip to the next video, or clear the playback queue.
+- **Browser integration** — Cast, picture-in-picture, and Media Session metadata and controls in supported browsers.
+- **Flexible downloads** — Export HLS streams to MKV or MP4 with optional subtitles and metadata, or save the original MP4 response.
+- **Sharing and embeds** — Share video, artist, playlist, and section links. Video links include rich previews, and the Share dialog provides iframe embed code.
+- **Responsive design** — A grayscale Material Design 3 interface with System, Dark, and Light themes, mobile layouts, and keyboard-accessible controls.
+- **Saved preferences** — Remember playback quality, volume, captions, explicit filtering, autoplay, theme, and download defaults.
 
-## Tech Stack
+## Downloads
 
-- [Vue](https://vuejs.org/) - Application framework.
-- [Vite](https://vite.dev/) - Development server and build tooling.
-- [Vue Router](https://router.vuejs.org/) - Client-side routing.
-- [Vue I18n](https://vue-i18n.intlify.dev/) - Localized interface text.
-- [Vuetify](https://vuetifyjs.com/) - UI components and layout.
-- [Vidstack Player](https://vidstack.io/) - Video playback.
-- [Mediabunny](https://mediabunny.dev/) - Video download/remux support.
+| Method | Output | Options |
+| --- | --- | --- |
+| HLS (default) | MKV or MP4, remuxed without re-encoding | Highest available quality or a resolution limit, subtitles when available, and metadata tags |
+| Raw MP4 | Byte-identical MP4 from Vevo | Saved directly, without remuxing or added tags/subtitles |
 
-## Project Structure
+HLS downloads default to the highest available quality, MKV output, subtitles, and metadata. Remuxing runs locally in the browser using FFmpeg WebAssembly, which loads when needed.
 
-- `src/pages` - Route-level views.
-- `src/layouts` - Shared page shells.
-- `src/components` - Reusable UI components.
-- `src/composables` - Feature state, API loading, player, queue, settings, and title logic.
-- `src/lib` - Vevo and Vevo TV API clients and GraphQL queries.
-- `src/locales` - Translation messages.
+The download panel shows progress and supports cancellation and retry. Use **Settings → Downloads** to save your defaults or choose whether to show options before each download.
 
 ## Running Locally
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/glomatico/revevo
-   ```
-2. Navigate to the project directory:
-   ```bash
-   cd revevo
-   ```
-3. Install dependencies:
-   ```bash
-   npm install
-   ```
-4. Start the development server:
-   ```bash
-   npm run dev
-   ```
+Requires **Node.js 22.17 or newer** and npm.
 
-## Scripts
+```bash
+git clone https://github.com/glomatico/revevo.git
+cd revevo
+npm ci
+npm run dev
+```
 
-- `npm run dev` - Start the Vite development server.
-- `npm run type-check` - Run Vue/TypeScript type checking.
-- `npm run build-only` - Build the app with Vite.
-- `npm run build` - Run type checking and production build.
-- `npm run preview` - Preview the production build locally.
+Open the local URL printed by Vite.
 
-## Online Deployment
+### Scripts
 
-The website is deployed at <https://revevo.glomatico.me>.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run check` | Check Svelte and TypeScript |
+| `npm test` | Run the regression tests |
+| `npm run build` | Run checks and create the production build in `build/` |
+| `npm run preview` | Serve the production build locally |
+
+## Tech Stack
+
+- [Svelte 5 and SvelteKit](https://svelte.dev/) — A static single-page app with client-side routing.
+- [TypeScript](https://www.typescriptlang.org/) and [Vite](https://vite.dev/) — Types, development tooling, and production builds.
+- [m3-svelte](https://github.com/KTibow/m3-svelte) — Material Design 3 components.
+- [Vidstack](https://vidstack.io/) and [hls.js](https://hlsjs.video-dev.org/) — Custom video controls and adaptive HLS playback.
+- [FFmpeg WebAssembly](https://ffmpegwasm.netlify.app/) — In-browser HLS remuxing for downloads.
+
+The browser calls Vevo's GraphQL API and media servers directly. A metadata-only Vercel function adds video-specific preview tags to the app shell for link crawlers.
+
+### Project Structure
+
+```text
+src/routes/         Pages, layouts, and styles
+src/lib/api/        Vevo API requests, types, and pagination
+src/lib/            Shared UI, playback, queues, downloads, and preferences
+src/lib/server/     Video link-preview metadata
+api/video/[id].ts   Vercel function for video previews
+static/             Static app assets
+test/               Regression tests
+docs/               Deployment and link-preview documentation
+```
+
+## Deployment
+
+Import the repository into **Vercel** and set its production branch to `rewrite/svelte-m3`. The included `vercel.json` configures the build command, `build/` output directory, SPA route fallback, and video-preview function. No additional API keys or environment variables are required.
+
+The `/embed/<ISRC>` route provides a responsive HLS-first player with a video title, artist names, and a link back to Revevo. It waits for the viewer to press Play.
+
+See [Video link previews](docs/link-previews.md) for metadata, embedding, and deployment verification details. The metadata function runs on Vercel; local Vite servers serve the static app.
