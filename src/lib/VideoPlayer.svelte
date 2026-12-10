@@ -3,13 +3,13 @@
   import 'vidstack/player/ui';
   import 'vidstack/player/styles/base.css';
   import 'vidstack/player/styles/default/captions.css';
-  import { isHLSProvider, type MediaProviderChangeEvent, type MediaTextTrackChangeRequestEvent } from 'vidstack';
+  import { isHLSProvider, type MediaProviderChangeEvent, type MediaTextTrackChangeRequestEvent, type MediaVolumeChangeEvent } from 'vidstack';
   import type { MediaPlayerElement } from 'vidstack/elements';
   import { mdiPlay, mdiPause, mdiVolumeHigh, mdiVolumeOff, mdiClosedCaptionOutline, mdiFullscreen, mdiFullscreenExit, mdiSkipNext, mdiTune, mdiRectangleOutline } from '@mdi/js';
   import { Button } from 'm3-svelte';
   import { mp4QualitySources, streamUrls } from './playback';
   import type { Video } from './api/vevo';
-  import { preferences } from './preferences';
+  import { preferences, playerStorage } from './preferences';
   import LoadingSpinner from './LoadingSpinner.svelte';
   import PlayerOptions from './PlayerOptions.svelte';
 
@@ -22,6 +22,8 @@
   let playerSource = $derived(source && source !== video.hls ? mp4QualitySources(video, source) : source);
   let player = $state<MediaPlayerElement>();
   let enableCaptions = $derived($preferences.enableCaptions);
+  const volume = $derived($preferences.volume);
+  const muted = $derived($preferences.muted);
   $effect(() => {
     const mode = enableCaptions ? 'showing' : 'disabled';
     player?.textTracks.getByKind('captions')[0]?.setMode(mode);
@@ -32,6 +34,16 @@
   function rememberCaptions(event: MediaTextTrackChangeRequestEvent) {
     const { index, mode } = event.detail;
     if (player?.textTracks[index]?.kind === 'captions') $preferences.enableCaptions = mode === 'showing';
+  }
+
+  function rememberVolume(event: MediaVolumeChangeEvent) {
+    // Provider initialization also emits volume changes. Only persist control requests.
+    if (!['media-volume-change-request', 'media-mute-request', 'media-unmute-request']
+      .some(type => event.triggers.hasType(type))) return;
+    const { volume, muted } = event.detail;
+    if (volume !== $preferences.volume || muted !== $preferences.muted) {
+      preferences.set({ ...$preferences, volume, muted });
+    }
   }
 </script>
 
@@ -45,6 +57,7 @@
   {#key source}
     <media-player bind:this={player} class:theater title={video.title} src={playerSource} view-type="video" playsinline crossorigin="anonymous"
       autoplay={!$preferences.disableAutoplay} onprovider-change={configureProvider}
+      storage={playerStorage} {volume} {muted} onvolume-change={rememberVolume}
       onmedia-text-track-change-request={rememberCaptions}
       onerror={() => { if (source) source = sources[sources.indexOf(source) + 1]; }}
       onended={() => { if (canAdvance && !$preferences.disableAutoplay) onnext(); }}>

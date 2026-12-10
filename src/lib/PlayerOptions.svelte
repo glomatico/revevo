@@ -2,6 +2,7 @@
   import { Select } from 'm3-svelte';
   import { isHLSProvider } from 'vidstack';
   import type { MediaPlayerElement } from 'vidstack/elements';
+  import { preferences } from './preferences';
 
   let { player }: { player?: MediaPlayerElement } = $props();
   const speeds = [0.5, 0.75, 1, 1.25, 1.5, 2].map(speed => ({ text: `${speed}×`, value: String(speed) }));
@@ -9,6 +10,8 @@
   let quality = $state('auto');
   let renditions = $state<{ text: string; value: string }[]>([]);
   let canChoose = $state(false);
+  const preferred = $derived($preferences.quality);
+  const preferredLevel = $derived(renditions.find(option => option.text === preferred)?.value ?? 'auto');
 
   function syncHls() {
     // Some HLS providers report manifest levels before Vidstack populates its quality list.
@@ -44,22 +47,28 @@
     };
   });
 
-  function changeQuality(value: string) {
-    if (!player) return;
+  // Store the rendition label (e.g. 720p), since stream indexes vary from one video to the next.
+  // A video without the preferred rendition stays on Auto without erasing the preference.
+  $effect(() => {
+    if (!player || !canChoose || preferredLevel === quality) return;
     if (isHLSProvider(player.provider) && player.provider.instance) {
-      player.provider.instance.nextLevel = value === 'auto' ? -1 : Number(value);
+      player.provider.instance.nextLevel = preferredLevel === 'auto' ? -1 : Number(preferredLevel);
       syncHls();
-    } else if (value === 'auto') player.qualities.autoSelect();
+    } else if (preferredLevel === 'auto') player.qualities.autoSelect();
     else {
-      const level = player.qualities[Number(value)];
+      const level = player.qualities[Number(preferredLevel)];
       if (level) level.selected = true;
     }
+  });
+
+  function rememberQuality(value: string) {
+    $preferences.quality = renditions.find(option => option.value === value)?.text ?? 'auto';
   }
 </script>
 
 <div class="choices">
   <Select label="Video quality" options={[{ value: 'auto', text: 'Auto' }, ...renditions]}
-    value={quality} disabled={!canChoose} onchange={event => changeQuality(event.currentTarget.value)} />
+    value={quality} disabled={!canChoose} onchange={event => rememberQuality(event.currentTarget.value)} />
   <Select label="Playback speed" options={speeds} value={speed}
     onchange={event => { if (player) player.playbackRate = Number(event.currentTarget.value); }} />
 </div>

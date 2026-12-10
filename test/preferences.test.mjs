@@ -16,14 +16,20 @@ test('settings retain legacy values and reset to fresh defaults after edits', as
   });
 
   const { preferences } = await import('../src/lib/preferences.ts');
-  assert.deepEqual(get(preferences), saved);
+  const playbackDefaults = { volume: 1, muted: false, quality: 'auto' };
+  assert.deepEqual(get(preferences), { ...saved, ...playbackDefaults });
+  preferences.set({ ...get(preferences), volume: 0.25, muted: true, quality: '720p' });
+  const restored = await import('../src/lib/preferences.ts?reload');
+  assert.deepEqual(get(restored.preferences), { ...saved, volume: 0.25, muted: true, quality: '720p' });
+  assert.equal(await restored.playerStorage.getVolume(), 0.25);
+  assert.equal(await restored.playerStorage.getMuted(), true);
   preferences.reset();
   const edited = get(preferences);
   edited.hideExplicit = true;
   preferences.set(edited);
   assert.equal(JSON.parse(data.get('app-settings')).hideExplicit, true);
   preferences.reset();
-  const defaults = { playbackMethod: 'hls', enableCaptions: false, hideExplicit: false, disableAutoplay: false };
+  const defaults = { ...playbackDefaults, playbackMethod: 'hls', enableCaptions: false, hideExplicit: false, disableAutoplay: false };
   assert.deepEqual(get(preferences), defaults);
   assert.deepEqual(JSON.parse(data.get('app-settings')), defaults);
 });
