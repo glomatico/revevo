@@ -74,7 +74,7 @@
     display: grid; grid-template-columns: 1fr minmax(0, 36rem) 1fr; gap: 1rem; align-items: center;
     max-width: 78rem; min-height: 72px; margin: auto; padding: .5rem clamp(1rem, 4vw, 3rem);
   }
-  nav.compact { grid-template-columns: 1fr auto; gap: .5rem; min-height: 64px; }
+  nav.compact { grid-template-columns: 1fr auto; gap: .5rem; min-height: max(64px, 4rem); padding-block: .25rem; }
   nav.compact.expanded { grid-template-columns: auto minmax(0, 1fr); }
   .brand { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; font-size: 1.6rem; font-weight: 700; text-decoration: none; letter-spacing: -.04em; }
   .actions { justify-self: end; display: flex; gap: .25rem; }
