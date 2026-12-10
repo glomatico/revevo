@@ -1,22 +1,34 @@
 <script lang="ts">
   import { getAbortSignal } from 'svelte';
-  import { getFeatured } from '#lib/api/vevo.ts';
+  import { getHomePage, getPlaylistPage, weeklyChartId } from '#lib/api/vevo.ts';
+  import { createPages } from '#lib/api/pages.ts';
   import { preferences } from '#lib/preferences.ts';
-  import VideoCards from '#lib/VideoCards.svelte';
-  let explicit = $derived(!$preferences.hideExplicit);
-  let featured = $derived(getFeatured(explicit, getAbortSignal()));
+  import HomeShelf from '#lib/HomeShelf.svelte';
+  import LoadingSpinner from '#lib/LoadingSpinner.svelte';
+  import PageTail from '#lib/PageTail.svelte';
+
+  const includeExplicit = $derived(!$preferences.hideExplicit);
+  const chart = $derived(getPlaylistPage(weeklyChartId, 0, includeExplicit, getAbortSignal()));
+  const pages = $derived.by(() => {
+    const explicit = includeExplicit;
+    return createPages((offset, signal) => getHomePage(offset, explicit, signal), getAbortSignal(), page => page.sections);
+  });
+  $effect(() => { void pages.load(); });
 </script>
 
 <svelte:head><title>Discover · Revevo</title></svelte:head>
 <h1>Discover music videos</h1>
-{#await featured}
-  <p role="status">Loading featured videos…</p>
-{:then sections}
-  {#each sections as section}
-    <section><h2>{section.title}</h2><VideoCards videos={section.videos} /></section>
-  {:else}
-    <p>No featured videos available. Search for a video above.</p>
-  {/each}
-{:catch error}
-  <p role="alert">Couldn’t load featured videos: {error.message}</p>
+{#await chart}
+  <LoadingSpinner label="Loading weekly chart" />
+{:then result}
+  {#if result.playlist?.items.length}
+    <HomeShelf playlist={result.playlist} title="Most watched this week · U.S. Top 10" />
+  {/if}
+{:catch}
+  <p class="supporting">The weekly chart is unavailable.</p>
 {/await}
+{#each $pages.items as playlist (playlist.id)}
+  <HomeShelf {playlist} />
+{/each}
+<PageTail {pages} loadingLabel="Loading featured sections" errorLabel="Couldn’t load featured sections" />
+{#if $pages.complete && !$pages.items.length}<p>No featured sections available.</p>{/if}
