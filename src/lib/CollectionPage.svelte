@@ -41,14 +41,14 @@
     <div>
       <h1>{playlist.title}</h1>
       <p class="supporting">{playlist.itemsCount.toLocaleString()} {playlist.type === 'video' ? 'video' : 'playlist'}{playlist.itemsCount === 1 ? '' : 's'}</p>
-      {#if kind === 'playlist'}
-        <div class="actions">
+      <div class="actions">
+        {#if kind === 'playlist'}
           <Button iconType="left" disabled={!firstVideo} onclick={() => {
             if (firstVideo) void goto(videoHref(firstVideo.id, playlist.id), { state: { playVideo: firstVideo.id } });
           }}><Icon path={mdiPlay} /> Play</Button>
-          <ShareButton title={playlist.title} kind="playlist" />
-        </div>
-      {/if}
+        {/if}
+        <ShareButton title={playlist.title} {kind} />
+      </div>
       {#if playlist.description}<p>{playlist.description}</p>{/if}
     </div>
   </header>
