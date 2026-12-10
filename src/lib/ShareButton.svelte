@@ -4,7 +4,8 @@
   import { mdiContentCopy, mdiEmailOutline, mdiShareVariantOutline } from '@mdi/js';
   import Icon from './Icon.svelte';
 
-  let { title, kind }: { title: string; kind: 'video' | 'playlist' } = $props();
+  const linkLabels = { artist: 'Artist link', video: 'Video link', playlist: 'Playlist link' };
+  let { title, kind }: { title: string; kind: keyof typeof linkLabels } = $props();
   let open = $state(false);
   let message = $state('');
   const url = $derived(page.url.href);
@@ -35,7 +36,7 @@
 
 <Dialog headline={`Share ${kind}`} role="dialog" aria-label={`Share ${kind}`} bind:open>
   <div class="share-content">
-    <TextFieldOutlined label={kind === 'video' ? 'Video link' : 'Playlist link'} readonly value={url} onfocus={event => event.currentTarget.select()} />
+    <TextFieldOutlined label={linkLabels[kind]} readonly value={url} onfocus={event => event.currentTarget.select()} />
     <div class="actions">
       <Button variant="tonal" iconType="left" onclick={copyLink}><Icon path={mdiContentCopy} /> Copy link</Button>
       <Button variant="outlined" iconType="left" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}>

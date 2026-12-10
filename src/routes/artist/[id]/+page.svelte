@@ -4,6 +4,8 @@
   import { SelectOutlined } from 'm3-svelte';
   import { createArtistVideos, sortArtistVideos, type ArtistSort } from '#lib/artist-videos.ts';
   import { preferences } from '#lib/preferences.ts';
+  import ArtistActions from '#lib/ArtistActions.svelte';
+  import ArtistPortrait from '#lib/ArtistPortrait.svelte';
   import PageTail from '#lib/PageTail.svelte';
   import VideoCards from '#lib/VideoCards.svelte';
 
@@ -23,10 +25,13 @@
 <svelte:head><title>{artist?.name ?? 'Artist'} · Revevo</title></svelte:head>
 {#if artist}
   <header>
-    {#if artist.thumbnail}<img src={artist.thumbnail} width="128" height="128" alt="" />{/if}
+    <ArtistPortrait thumbnail={artist.thumbnail} />
     <div>
       <h1>{artist.name}</h1>
       <p>{artist.count.toLocaleString()} {artist.count === 1 ? 'video' : 'videos'}{artist.views == null ? '' : ` · ${artist.views.toLocaleString()} views`}</p>
+      {#key pages}
+        <ArtistActions artistId={page.params.id!} title={artist.name} explicit={includeExplicit} />
+      {/key}
     </div>
   </header>
   <div class="video-heading">
@@ -41,8 +46,7 @@
 <PageTail {pages} loadingLabel="Loading artist videos" errorLabel="Couldn’t load artist videos" />
 
 <style>
-  header { display: flex; align-items: center; gap: 1.25rem; }
-  img { width: clamp(5rem, 14vw, 8rem); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+  header { display: flex; align-items: center; gap: 1.25rem; --portrait-size: clamp(5rem, 14vw, 8rem); }
   h1, p { margin: .25rem 0; overflow-wrap: anywhere; }
   p { color: var(--muted); }
   .video-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }

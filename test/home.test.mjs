@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getHomePage, getPlaylistPage, getQueue, pageSize } from '../src/lib/api/vevo.ts';
+import { getArtistMixStart, getHomePage, getPlaylistPage, getQueue, pageSize } from '../src/lib/api/vevo.ts';
 
 test('the Popular playlist and playback queue use the same paginated empty search', async t => {
   const signal = new AbortController().signal;
@@ -63,4 +63,42 @@ test('playlist pagination uses the number of entries returned by Vevo, including
   assert.equal(first.nextOffset, pageSize);
   const last = await getPlaylistPage('playlist', first.nextOffset, true, signal);
   assert.equal(last.nextOffset, null);
+});
+
+test('an artist mix starts on its first eligible video and its ID opens a video playlist', async t => {
+  const signal = new AbortController().signal;
+  const blocked = [{ video: null }, { video: { id: 'offline', unavailable: true } }, { video: { id: 'explicit', explicit: true } }];
+  const firstPage = Array.from({ length: pageSize }, (_, index) => blocked[index % blocked.length]);
+  const playable = { video: { id: 'first' }, container: null };
+  const offsets = [];
+  t.mock.method(globalThis, 'fetch', async (_, request) => {
+    const { query, variables } = JSON.parse(request.body);
+    assert.equal(request.signal, signal);
+    assert.equal(variables.explicit, false);
+    const mix = { id: 'mix-id', type: 'playlist', title: 'Artist mix', itemsCount: pageSize + 1 };
+    if (query.includes('continuousPlay')) {
+      assert.match(query, /continuousPlay\(artistId: \$artistId\)/);
+      assert.equal(variables.artistId, 'artist');
+      offsets.push(variables.offset);
+      return Response.json({ data: { mix: { ...mix, items: variables.offset ? [playable] : firstPage } } });
+    }
+    assert.equal(variables.id, mix.id);
+    return Response.json({ data: { container: { ...mix, items: [playable] } } });
+  });
+  const start = await getArtistMixStart('artist', false, signal);
+  assert.deepEqual(offsets, [0, pageSize]);
+  assert.deepEqual(start, { playlistId: 'mix-id', videoId: 'first' });
+  const { playlist } = await getPlaylistPage(start.playlistId, 0, false, signal);
+  assert.equal(playlist.type, 'video');
+  assert.deepEqual(playlist.items, [playable]);
+});
+
+test('leaving the artist page discards a late mix start', async t => {
+  const controller = new AbortController();
+  const response = Promise.withResolvers();
+  t.mock.method(globalThis, 'fetch', () => response.promise);
+  const start = getArtistMixStart('artist', true, controller.signal);
+  controller.abort();
+  response.resolve(Response.json({ data: { mix: { id: 'old-mix', items: [{ video: { id: 'old-video' } }] } } }));
+  assert.equal(await start, null);
 });

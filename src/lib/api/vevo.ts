@@ -97,10 +97,13 @@ async function request<T>(query: string, variables: Record<string, unknown>, sig
 
 function visiblePlaylist(playlist: Playlist | null, explicit: boolean) {
   if (!playlist || !['video', 'playlist'].includes(playlist.type)) return null;
+  // Artist mixes are tagged "playlist" even though their entries are videos.
+  const hasOnlyVideos = playlist.items.some(item => item.video?.id) && !playlist.items.some(item => item.container?.id);
+  const type = hasOnlyVideos ? 'video' : playlist.type;
   const items = playlist.items.filter(({ video, container }) =>
-    playlist.type === 'playlist' ? !!container?.id : video?.id && (explicit || !video.explicit)
+    type === 'playlist' ? !!container?.id : video?.id && (explicit || !video.explicit)
   );
-  return { ...playlist, items };
+  return { ...playlist, type, items };
 }
 
 export async function getHomePage(offset: number, explicit: boolean, signal: AbortSignal) {
@@ -221,6 +224,25 @@ export async function getArtistPage(id: string, offset: number, explicit: boolea
     artist: artist?.name ? { name: artist.name, thumbnail: artist.thumbnail, views: artist.viewCounts?.total, count: artist.videos.itemsCount } : null,
     videos, nextOffset: nextOffset(offset, videos.length, artist?.videos.itemsCount)
   };
+}
+
+export async function getArtistMixStart(artistId: string, explicit: boolean, signal: AbortSignal) {
+  type Mix = { id: string; itemsCount: number; items: { video: Pick<Video, 'id' | 'explicit' | 'unavailable'> | null }[] };
+  let offset: number | null = 0;
+  while (offset !== null && !signal.aborted) {
+    const { mix } = await request<{ mix: Mix | null }>(
+      `query ArtistMix($artistId: String!, $offset: Int!, $explicit: Boolean!) {
+        mix: continuousPlay(artistId: $artistId) { id itemsCount
+          items(offset: $offset, limit: ${pageSize}, explicit: $explicit) { video { id explicit unavailable } }
+        }
+      }`, { artistId, offset, explicit }, signal
+    );
+    if (!mix?.id || signal.aborted) return null;
+    const first = mix.items.find(({ video }) => video?.id && !video.unavailable && (explicit || !video.explicit));
+    if (first?.video) return { playlistId: mix.id, videoId: first.video.id };
+    offset = nextOffset(offset, mix.items.length, mix.itemsCount);
+  }
+  return null;
 }
 
 export async function getQueue(seed: string, playlist: string | null, offset: number, explicit: boolean, signal: AbortSignal): Promise<VideoPage> {
