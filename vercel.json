@@ -15,6 +15,26 @@
       "destination": "/api/video/:id"
     },
     {
+      "source": "/artist/:id",
+      "destination": "/api/artist/:id"
+    },
+    {
+      "source": "/playlist/:id",
+      "destination": "/api/playlist/:id"
+    },
+    {
+      "source": "/section/:id",
+      "destination": "/api/section/:id"
+    },
+    {
+      "source": "/embed/:id",
+      "destination": "/api/embed/:id"
+    },
+    {
+      "source": "/search/:id",
+      "destination": "/api/search/:id"
+    },
+    {
       "source": "/:path((?!api/).*)",
       "destination": "/index.html"
     }

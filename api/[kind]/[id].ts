@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { videoPreviewResponse } from '../../src/lib/server/video-preview.ts';
+import { linkPreviewResponse } from '../../src/lib/server/link-preview.ts';
 
 let shell: Promise<string> | undefined;
 
@@ -10,6 +10,6 @@ export default {
       shell = undefined;
       throw error;
     });
-    return videoPreviewResponse(request, await shell);
+    return linkPreviewResponse(request, await shell);
   }
 };

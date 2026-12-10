@@ -23,7 +23,7 @@
 - **Continuous queues** — Follow a playlist or artist mix, skip to the next video, or clear the playback queue.
 - **Browser integration** — Cast, picture-in-picture, and Media Session metadata and controls in supported browsers.
 - **Flexible downloads** — Export HLS streams to MKV or MP4 with optional subtitles and metadata, or save the original MP4 response.
-- **Sharing and embeds** — Share video, artist, playlist, and section links. Video links include rich previews, and the Share dialog provides iframe embed code.
+- **Sharing and embeds** — Share video, artist, playlist, and section links with rich previews, including artist avatars and collection artwork. The video Share dialog provides iframe embed code.
 - **Responsive design** — A grayscale Material Design 3 interface with System, Dark, and Light themes, mobile layouts, and keyboard-accessible controls.
 - **Saved preferences** — Remember playback quality, volume, captions, explicit filtering, autoplay, theme, and download defaults.
 - **Country availability** — Show a clear notice and retry option when Vevo returns a regionally empty catalog. See [how availability is checked](docs/availability.md).
@@ -70,7 +70,7 @@ Open the local URL printed by Vite.
 - [Vidstack](https://vidstack.io/) and [hls.js](https://hlsjs.video-dev.org/) — Custom video controls and adaptive HLS playback.
 - [FFmpeg WebAssembly](https://ffmpegwasm.netlify.app/) — In-browser HLS remuxing for downloads.
 
-The browser calls Vevo's GraphQL API and media servers directly. A metadata-only Vercel function adds video-specific preview tags to the app shell for link crawlers.
+The browser calls Vevo's GraphQL API and media servers directly. A metadata-only Vercel function adds route-specific preview tags to the app shell for link crawlers.
 
 ### Project Structure
 
@@ -78,8 +78,8 @@ The browser calls Vevo's GraphQL API and media servers directly. A metadata-only
 src/routes/         Pages, layouts, and styles
 src/lib/api/        Vevo API requests, types, and pagination
 src/lib/            Shared UI, playback, queues, downloads, and preferences
-src/lib/server/     Video link-preview metadata
-api/video/[id].ts   Vercel function for video previews
+src/lib/server/     Shared-link preview metadata
+api/[kind]/[id].ts  Vercel function for link previews
 static/             Static app assets
 test/               Regression tests
 docs/               Deployment and link-preview documentation
@@ -87,8 +87,8 @@ docs/               Deployment and link-preview documentation
 
 ## Deployment
 
-Import the repository into **Vercel** and set its production branch to `rewrite/svelte-m3`. The included `vercel.json` configures the build command, `build/` output directory, SPA route fallback, and video-preview function. No additional API keys or environment variables are required.
+Import the repository into **Vercel** and set its production branch to `rewrite/svelte-m3`. The included `vercel.json` configures the build command, `build/` output directory, SPA route fallback, and link-preview function. No additional API keys or environment variables are required.
 
 The `/embed/<ISRC>` route provides a responsive HLS-first player with a video title, artist names, and a link back to Revevo. It waits for the viewer to press Play.
 
-See [Video link previews](docs/link-previews.md) for metadata, embedding, and deployment verification details. The metadata function runs on Vercel; local Vite servers serve the static app.
+See [Link previews](docs/link-previews.md) for metadata, embedding, and deployment verification details. The metadata function runs on Vercel; local Vite servers serve the static app.

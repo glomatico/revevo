@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { videoPreviewResponse } from '../src/lib/server/video-preview.ts';
+import { linkPreviewResponse as videoPreviewResponse } from '../src/lib/server/link-preview.ts';
 
 const shell = readFileSync(new URL('../src/app.html', import.meta.url), 'utf8')
   .replace('%sveltekit.head%', '<script type="module" src="/app.js"></script>');

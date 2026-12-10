@@ -79,6 +79,14 @@ export interface Playlist extends PlaylistCard {
   items: PlaylistItem[];
 }
 
+export interface CollectionPreview extends PlaylistCard {
+  description: string | null;
+  items: {
+    video: Pick<VideoCard, 'id' | 'thumbnail'> | null;
+    container: Pick<PlaylistCard, 'id' | 'thumbnail'> | null;
+  }[];
+}
+
 interface ArtistResult extends ArtistRef {
   thumbnail: string | null;
   viewCounts: { total: number | null } | null;
@@ -186,6 +194,37 @@ export async function getVideoPreview(id: string, signal: AbortSignal) {
     } }`, { id }, signal
   );
   return video;
+}
+
+export async function getArtistPreview(id: string, signal: AbortSignal) {
+  const { artist } = await request<{ artist: ArtistCard | null }>(
+    `query ArtistPreview($id: String!) { artist(id: $id) { id name thumbnail } }`, { id }, signal
+  );
+  return artist;
+}
+
+export async function getCollectionPreview(id: string, signal: AbortSignal): Promise<CollectionPreview | null> {
+  if (id === popularPlaylistId) {
+    const { videoSearch } = await request<{
+      videoSearch: { items: Pick<VideoCard, 'id' | 'thumbnail'>[] } | null;
+    }>(
+      `query PopularPreview {
+        videoSearch(query: "", offset: 0, limit: 4, explicit: true) { items { id thumbnail } }
+      }`, {}, signal
+    );
+    return videoSearch ? {
+      id, title: 'Popular', type: 'video', thumbnail: null,
+      description: 'Discover popular music videos on Revevo.',
+      items: videoSearch.items.map(video => ({ video, container: null }))
+    } : null;
+  }
+  const { container } = await request<{ container: CollectionPreview | null }>(
+    `query CollectionPreview($id: String!) { container(id: $id) {
+      id title description thumbnail type
+      items(offset: 0, limit: 4, explicit: true) { video { id thumbnail } container { id thumbnail } }
+    } }`, { id }, signal
+  );
+  return container;
 }
 
 export async function getCaptionText(url: string, signal: AbortSignal) {
